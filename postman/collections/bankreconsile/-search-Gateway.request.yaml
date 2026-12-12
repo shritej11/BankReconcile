@@ -1,0 +1,7 @@
+$kind: http-request
+name: /search-Gateway
+url: http://localhost:8080/api/transactions/search?source=Gateway
+method: GET
+queryParams:
+  source: Gateway
+order: 4414348209822390

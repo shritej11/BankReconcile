@@ -1,0 +1,7 @@
+$kind: http-request
+name: /search-Bank
+url: http://localhost:8080/api/transactions/search?source=BANK
+method: GET
+queryParams:
+  source: BANK
+order: 4457407537433864

@@ -1,0 +1,15 @@
+$kind: http-request
+url: http://localhost:8080/api/transactions
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"referenceId\": \"TXN104\",\r
+
+    \    \"amount\": 30000,\r
+
+    \    \"source\": \"GATEWAY\"\r
+
+    }"
+order: 2914674216094436

@@ -1,0 +1,4 @@
+$kind: http-request
+url: http://localhost:8080/api/transactions/1
+method: GET
+order: 3496854946587828

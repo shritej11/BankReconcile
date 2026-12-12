@@ -1,0 +1,15 @@
+$kind: http-request
+url: http://localhost:8080/api/transactions/2
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \    \"referenceId\": \"TXN101\",\r
+
+    \    \"amount\": 550,\r
+
+    \    \"source\": \"BANK\"\r
+
+    }"
+order: 4275901399450276
