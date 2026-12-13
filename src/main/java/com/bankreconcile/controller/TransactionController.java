@@ -54,19 +54,13 @@ public class TransactionController {
                 transactionService.getAllTransactions());
     }
 
-// READ BY ID
+// Get BY ID
     @GetMapping("/{id}")
     public ResponseEntity<TransactionResponseDTO> getTransactionById(
             @PathVariable Long id
     ) {
-        TransactionResponseDTO dto
-                = transactionService.getTransactionById(id);
 
-        if (dto == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(dto);
+        return ResponseEntity.ok(transactionService.getTransactionById(id));
     }
 
 //READ BY Bank/Gateway
@@ -111,13 +105,8 @@ public class TransactionController {
             @PathVariable Long id,
             @Valid @RequestBody TransactionRequestDTO dto
     ) {
-        TransactionResponseDTO updated = transactionService.updateTransaction(id, dto);
 
-        if (updated == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(transactionService.updateTransaction(id, dto));
     }
 
 //DELETE

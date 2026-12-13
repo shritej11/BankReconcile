@@ -1,5 +1,112 @@
 package com.bankreconcile.exception;
 
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation
+        .RestControllerAdvice;
+import org.springframework.web.method.annotation
+        .MethodArgumentTypeMismatchException;
+
+import com.bankreconcile.dto.ErrorResponseDTO;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+@RestControllerAdvice
 public class GlobalExceptionHandler {
-    
+
+    @ExceptionHandler(TransactionNotFoundException.class)
+    public ResponseEntity<ErrorResponseDTO> handleTransactionNotFound(
+            TransactionNotFoundException ex,
+            HttpServletRequest request) {
+        ErrorResponseDTO response = new ErrorResponseDTO(
+                404,
+                "Not Found",
+                ex.getMessage(),
+                request.getRequestURL().toString(),
+                Map.of());
+        return ResponseEntity.status(404).body(response);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponseDTO> handleValidationException(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request) {
+
+        Map<String, String> errors = new HashMap<>();
+
+        for (FieldError error
+                : ex.getBindingResult().getFieldErrors()) {
+
+            errors.merge(
+                    error.getField(),
+                    error.getDefaultMessage(),
+                    (first, second) -> first + "; " + second
+            );
+        }
+
+        ErrorResponseDTO response = new ErrorResponseDTO(
+                400,
+                "Validation Failed",
+                "Invalid request data",
+                request.getRequestURI(),
+                errors
+        );
+
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+public ResponseEntity<ErrorResponseDTO>
+        handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request) {
+
+    String message = "Invalid value for parameter: "
+            + ex.getName();
+
+    Class<?> requiredType = ex.getRequiredType();
+
+    if (requiredType != null && requiredType.isEnum()) {
+
+        message = message + ". Allowed values: "
+                + Arrays.toString(
+                    requiredType.getEnumConstants());
+    }
+
+    ErrorResponseDTO response = new ErrorResponseDTO(
+            400,
+            "Bad Request",
+            message,
+            request.getRequestURI(),
+            Map.of()
+    );
+
+    return ResponseEntity.badRequest().body(response);
+}
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+public ResponseEntity<ErrorResponseDTO>
+        handleInvalidRequestBody(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request) {
+
+    ErrorResponseDTO response = new ErrorResponseDTO(
+            400,
+            "Bad Request",
+            "Invalid or malformed request body. "
+                + "Check the JSON format and field values.",
+            request.getRequestURI(),
+            Map.of()
+    );
+
+    return ResponseEntity.badRequest().body(response);
+}
+
 }
