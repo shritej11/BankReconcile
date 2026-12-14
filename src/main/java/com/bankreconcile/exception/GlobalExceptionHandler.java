@@ -109,4 +109,22 @@ public ResponseEntity<ErrorResponseDTO>
     return ResponseEntity.badRequest().body(response);
 }
 
+@ExceptionHandler(InvalidFileException.class)
+public ResponseEntity<ErrorResponseDTO>
+        handleInvalidFileException(
+            InvalidFileException ex,
+            HttpServletRequest request) {
+
+    ErrorResponseDTO response = new ErrorResponseDTO(
+            400,
+            "Invalid File",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+    );
+
+    return ResponseEntity.badRequest().body(response);
+
+}
+
 }
