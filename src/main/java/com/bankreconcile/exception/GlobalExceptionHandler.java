@@ -204,4 +204,21 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(404).body(response);
     }
+
+    @ExceptionHandler(InvalidReconciliationException.class)
+public ResponseEntity<ErrorResponseDTO>
+        handleInvalidReconciliation(
+            InvalidReconciliationException ex,
+            HttpServletRequest request) {
+
+    ErrorResponseDTO response = new ErrorResponseDTO(
+            400,
+            "Invalid Reconciliation",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+    );
+
+    return ResponseEntity.badRequest().body(response);
+}
 }
