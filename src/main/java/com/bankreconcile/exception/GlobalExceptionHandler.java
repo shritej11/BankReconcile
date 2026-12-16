@@ -4,15 +4,15 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation
-        .RestControllerAdvice;
-import org.springframework.web.method.annotation
-        .MethodArgumentTypeMismatchException;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.bankreconcile.dto.ErrorResponseDTO;
 
@@ -63,68 +63,145 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-public ResponseEntity<ErrorResponseDTO>
-        handleTypeMismatch(
-            MethodArgumentTypeMismatchException ex,
-            HttpServletRequest request) {
+    public ResponseEntity<ErrorResponseDTO>
+            handleTypeMismatch(
+                    MethodArgumentTypeMismatchException ex,
+                    HttpServletRequest request) {
 
-    String message = "Invalid value for parameter: "
-            + ex.getName();
+        String message = "Invalid value for parameter: "
+                + ex.getName();
 
-    Class<?> requiredType = ex.getRequiredType();
+        Class<?> requiredType = ex.getRequiredType();
 
-    if (requiredType != null && requiredType.isEnum()) {
+        if (requiredType != null && requiredType.isEnum()) {
 
-        message = message + ". Allowed values: "
-                + Arrays.toString(
-                    requiredType.getEnumConstants());
+            message = message + ". Allowed values: "
+                    + Arrays.toString(
+                            requiredType.getEnumConstants());
+        }
+
+        ErrorResponseDTO response = new ErrorResponseDTO(
+                400,
+                "Bad Request",
+                message,
+                request.getRequestURI(),
+                Map.of()
+        );
+
+        return ResponseEntity.badRequest().body(response);
     }
 
-    ErrorResponseDTO response = new ErrorResponseDTO(
-            400,
-            "Bad Request",
-            message,
-            request.getRequestURI(),
-            Map.of()
-    );
-
-    return ResponseEntity.badRequest().body(response);
-}
-
     @ExceptionHandler(HttpMessageNotReadableException.class)
-public ResponseEntity<ErrorResponseDTO>
-        handleInvalidRequestBody(
-            HttpMessageNotReadableException ex,
-            HttpServletRequest request) {
+    public ResponseEntity<ErrorResponseDTO>
+            handleInvalidRequestBody(
+                    HttpMessageNotReadableException ex,
+                    HttpServletRequest request) {
 
-    ErrorResponseDTO response = new ErrorResponseDTO(
-            400,
-            "Bad Request",
-            "Invalid or malformed request body. "
+        ErrorResponseDTO response = new ErrorResponseDTO(
+                400,
+                "Bad Request",
+                "Invalid or malformed request body. "
                 + "Check the JSON format and field values.",
-            request.getRequestURI(),
-            Map.of()
-    );
+                request.getRequestURI(),
+                Map.of()
+        );
 
-    return ResponseEntity.badRequest().body(response);
-}
+        return ResponseEntity.badRequest().body(response);
+    }
 
-@ExceptionHandler(InvalidFileException.class)
-public ResponseEntity<ErrorResponseDTO>
-        handleInvalidFileException(
-            InvalidFileException ex,
+    @ExceptionHandler(InvalidFileException.class)
+    public ResponseEntity<ErrorResponseDTO>
+            handleInvalidFileException(
+                    InvalidFileException ex,
+                    HttpServletRequest request) {
+
+        ErrorResponseDTO response = new ErrorResponseDTO(
+                400,
+                "Invalid File",
+                ex.getMessage(),
+                request.getRequestURI(),
+                Map.of()
+        );
+
+        return ResponseEntity.badRequest().body(response);
+
+    }
+
+    @ExceptionHandler({
+        DuplicateFileException.class,
+        DuplicateTransactionException.class
+    })
+    public ResponseEntity<ErrorResponseDTO>
+            handleDuplicate(
+                    RuntimeException ex,
+                    HttpServletRequest request) {
+
+        ErrorResponseDTO response = new ErrorResponseDTO(
+                409,
+                "Conflict",
+                ex.getMessage(),
+                request.getRequestURI(),
+                Map.of()
+        );
+
+        return ResponseEntity.status(409).body(response);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponseDTO> handleDataIntegrityViolation(
+            DataIntegrityViolationException ex,
             HttpServletRequest request) {
 
-    ErrorResponseDTO response = new ErrorResponseDTO(
-            400,
-            "Invalid File",
-            ex.getMessage(),
-            request.getRequestURI(),
-            Map.of()
-    );
+        Throwable cause = ex;
 
-    return ResponseEntity.badRequest().body(response);
+        while (cause != null) {
 
-}
+            if (cause instanceof ConstraintViolationException violation) {
 
+                String constraint = violation.getConstraintName();
+
+                if ("uk_transaction_reference_source".equals(constraint)
+                        || "uk_import_hash_source".equals(constraint)) {
+
+                    ErrorResponseDTO response = new ErrorResponseDTO(
+                            409,
+                            "Conflict",
+                            "Duplicate transaction or file import detected",
+                            request.getRequestURI(),
+                            Map.of()
+                    );
+
+                    return ResponseEntity.status(409).body(response);
+                }
+            }
+
+            cause = cause.getCause();
+        }
+
+        ErrorResponseDTO response = new ErrorResponseDTO(
+                500,
+                "Internal Server Error",
+                "Database integrity error",
+                request.getRequestURI(),
+                Map.of()
+        );
+
+        return ResponseEntity.status(500).body(response);
+    }
+
+    @ExceptionHandler(ImportNotFoundException.class)
+    public ResponseEntity<ErrorResponseDTO> handleImportNotFound(
+            ImportNotFoundException ex,
+            HttpServletRequest request) {
+
+        ErrorResponseDTO response = new ErrorResponseDTO(
+                404,
+                "Not Found",
+                ex.getMessage(),
+                request.getRequestURI(),
+                Map.of()
+        );
+
+        return ResponseEntity.status(404).body(response);
+    }
 }

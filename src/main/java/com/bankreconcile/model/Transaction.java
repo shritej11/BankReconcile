@@ -9,13 +9,24 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "transactions")
+@Table(name = "transactions",
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uk_transaction_reference_source",
+            columnNames = {"reference_id", "source"}
+        )
+    }
+)
 public class Transaction {
 
     @Id
@@ -35,6 +46,10 @@ public class Transaction {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TransactionStatus status;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "import_id")
+    private ImportHistory importHistory;
 
     public Transaction() {
 
@@ -79,5 +94,14 @@ public class Transaction {
     public void setStatus(TransactionStatus status) {
         this.status = status;
     }
+
+    public ImportHistory getImportHistory() {
+        return importHistory;
+    }
+
+    public void setImportHistory(ImportHistory importHistory) {
+        this.importHistory = importHistory;
+    }
+    
 
 }
