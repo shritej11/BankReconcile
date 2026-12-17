@@ -8,6 +8,8 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,7 +19,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import com.bankreconcile.dto.ErrorResponseDTO;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.security.core.AuthenticationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -269,6 +270,70 @@ public ResponseEntity<ErrorResponseDTO> handleAuthentication(
     );
 
     return ResponseEntity.status(401).body(response);
+}
+
+@ExceptionHandler(DisputeNotFoundException.class)
+public ResponseEntity<ErrorResponseDTO> handleDisputeNotFound(
+        DisputeNotFoundException ex,
+        HttpServletRequest request) {
+
+    return ResponseEntity.status(404).body(
+        new ErrorResponseDTO(
+            404,
+            "Not Found",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+        )
+    );
+}
+
+@ExceptionHandler(DisputeConflictException.class)
+public ResponseEntity<ErrorResponseDTO> handleDisputeConflict(
+        DisputeConflictException ex,
+        HttpServletRequest request) {
+
+    return ResponseEntity.status(409).body(
+        new ErrorResponseDTO(
+            409,
+            "Conflict",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+        )
+    );
+}
+
+@ExceptionHandler(InvalidDisputeException.class)
+public ResponseEntity<ErrorResponseDTO> handleInvalidDispute(
+        InvalidDisputeException ex,
+        HttpServletRequest request) {
+
+    return ResponseEntity.badRequest().body(
+        new ErrorResponseDTO(
+            400,
+            "Invalid Dispute",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+        )
+    );
+}
+
+@ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+public ResponseEntity<ErrorResponseDTO> handleOptimisticLock(
+        ObjectOptimisticLockingFailureException ex,
+        HttpServletRequest request) {
+
+    return ResponseEntity.status(409).body(
+        new ErrorResponseDTO(
+            409,
+            "Conflict",
+            "Record was modified by another user. Refresh and retry.",
+            request.getRequestURI(),
+            Map.of()
+        )
+    );
 }
 
 }
