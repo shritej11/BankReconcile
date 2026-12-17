@@ -5,6 +5,8 @@ import java.util.List;
 
 public record ReconciliationResponseDTO(
 
+        Long runId,
+
         Long bankImportId,
         Long gatewayImportId,
 
@@ -17,6 +19,8 @@ public record ReconciliationResponseDTO(
         BigDecimal totalBankAmount,
         BigDecimal totalGatewayAmount,
         BigDecimal netDifference,
+
+        BigDecimal matchRate,
 
         List<ReconciliationResultDTO> results
 

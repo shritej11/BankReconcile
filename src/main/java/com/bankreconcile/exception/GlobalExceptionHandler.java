@@ -221,4 +221,21 @@ public ResponseEntity<ErrorResponseDTO>
 
     return ResponseEntity.badRequest().body(response);
 }
+
+        @ExceptionHandler(ReconciliationNotFoundException.class)
+public ResponseEntity<ErrorResponseDTO> handleReconciliationNotFound(
+        ReconciliationNotFoundException ex,
+        HttpServletRequest request) {
+
+    ErrorResponseDTO response = new ErrorResponseDTO(
+            404,
+            "Not Found",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+    );
+
+    return ResponseEntity.status(404).body(response);
+}
+
 }

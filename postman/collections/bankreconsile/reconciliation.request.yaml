@@ -1,4 +1,13 @@
 $kind: http-request
-url: ""
-method: GET
+url: http://localhost:8080/api/reconciliation/run
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"bankImportId\": 10,\r
+
+    \    \"gatewayImportId\": 11\r
+
+    }"
 order: 4457407537438864

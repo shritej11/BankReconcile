@@ -1,13 +1,13 @@
 $kind: http-request
-url: http://localhost:8080/api/transactions/2
+url: http://localhost:8080/api/transactions/20
 method: PUT
 body:
   type: json
   content: "{\r
 
-    \    \"referenceId\": \"TXN101\",\r
+    \    \"referenceId\": \"TXN133\",\r
 
-    \    \"amount\": 550,\r
+    \    \"amount\": 777,\r
 
     \    \"source\": \"BANK\"\r
 

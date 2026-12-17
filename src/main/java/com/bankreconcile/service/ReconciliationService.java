@@ -1,30 +1,35 @@
 package com.bankreconcile.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.HashSet;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.bankreconcile.dto.ReconciliationHistoryDTO;
 import com.bankreconcile.dto.ReconciliationRequestDTO;
 import com.bankreconcile.dto.ReconciliationResponseDTO;
 import com.bankreconcile.dto.ReconciliationResultDTO;
-
 import com.bankreconcile.enums.TransactionSource;
 import com.bankreconcile.enums.TransactionStatus;
-
 import com.bankreconcile.exception.ImportNotFoundException;
 import com.bankreconcile.exception.InvalidReconciliationException;
-
+import com.bankreconcile.exception.ReconciliationNotFoundException;
 import com.bankreconcile.model.ImportHistory;
+import com.bankreconcile.model.ReconciliationResult;
+import com.bankreconcile.model.ReconciliationRun;
 import com.bankreconcile.model.Transaction;
-
 import com.bankreconcile.repository.ImportHistoryRepository;
+import com.bankreconcile.repository.ReconciliationResultRepository;
+import com.bankreconcile.repository.ReconciliationRunRepository;
 import com.bankreconcile.repository.TransactionRepository;
 
 @Service
@@ -34,14 +39,22 @@ public class ReconciliationService {
 
     private final ImportHistoryRepository importHistoryRepository;
 
-    public ReconciliationService(
-            TransactionRepository transactionRepository,
-            ImportHistoryRepository importHistoryRepository) {
+private final ReconciliationRunRepository reconciliationRunRepository;
 
-        this.transactionRepository = transactionRepository;
-        this.importHistoryRepository = importHistoryRepository;
-    }
+private final ReconciliationResultRepository reconciliationResultRepository;
 
+public ReconciliationService(
+        TransactionRepository transactionRepository,
+        ImportHistoryRepository importHistoryRepository,
+        ReconciliationRunRepository reconciliationRunRepository,
+        ReconciliationResultRepository reconciliationResultRepository) {
+
+    this.transactionRepository = transactionRepository;
+    this.importHistoryRepository = importHistoryRepository;
+    this.reconciliationRunRepository = reconciliationRunRepository;
+    this.reconciliationResultRepository = reconciliationResultRepository;
+
+        }
     @Transactional
     public ReconciliationResponseDTO reconcile(
             ReconciliationRequestDTO dto) {
@@ -212,30 +225,77 @@ public class ReconciliationService {
 
         // STEP 11: Return reconciliation summary
 
-        return new ReconciliationResponseDTO(
+// Calculate match percentage
 
+BigDecimal matchRate = BigDecimal.valueOf(matched)
+        .multiply(BigDecimal.valueOf(100))
+        .divide(
+            BigDecimal.valueOf(allReferenceIds.size()),
+            2,
+            RoundingMode.HALF_UP
+        );
+
+// Prepare reconciliation summary
+
+ReconciliationResponseDTO summary =
+        new ReconciliationResponseDTO(
+                null,
                 bankImport.getId(),
-
                 gatewayImport.getId(),
-
                 allReferenceIds.size(),
-
                 matched,
-
                 amountMismatch,
-
                 missingInBank,
-
                 missingInGateway,
-
                 totalBankAmount,
-
                 totalGatewayAmount,
-
                 totalBankAmount.subtract(totalGatewayAmount),
-
+                matchRate,
                 results
         );
+
+// Persist reconciliation run
+
+ReconciliationRun run = new ReconciliationRun(
+        bankImport,
+        gatewayImport,
+        summary,
+        matchRate
+);
+
+ReconciliationRun savedRun =
+        reconciliationRunRepository.save(run);
+
+// Persist individual results
+
+List<ReconciliationResult> resultEntities =
+        new ArrayList<>();
+
+for (ReconciliationResultDTO result : results) {
+
+    resultEntities.add(
+            new ReconciliationResult(savedRun, result));
+}
+
+reconciliationResultRepository.saveAll(resultEntities);
+
+// Return final response with generated run ID
+
+return new ReconciliationResponseDTO(
+        savedRun.getId(),
+        bankImport.getId(),
+        gatewayImport.getId(),
+        allReferenceIds.size(),
+        matched,
+        amountMismatch,
+        missingInBank,
+        missingInGateway,
+        totalBankAmount,
+        totalGatewayAmount,
+        totalBankAmount.subtract(totalGatewayAmount),
+        matchRate,
+        results
+);
     }
 
     private ImportHistory findImport(Long id) {
@@ -267,4 +327,96 @@ public class ReconciliationService {
 
         return map;
     }
+
+
+    // GET ALL RECONCILIATION RUNS
+
+@Transactional(readOnly = true)
+public Page<ReconciliationHistoryDTO> getHistory(
+        Pageable pageable) {
+
+    return reconciliationRunRepository
+            .findAll(pageable)
+            .map(this::toHistoryDTO);
+}
+
+// GET SPECIFIC RECONCILIATION RUN
+
+@Transactional(readOnly = true)
+public ReconciliationHistoryDTO getRunById(Long id) {
+
+    return toHistoryDTO(findRunOrThrow(id));
+}
+
+// GET RESULTS WITH OPTIONAL STATUS FILTER
+
+@Transactional(readOnly = true)
+public Page<ReconciliationResultDTO> getResults(
+        Long runId,
+        TransactionStatus status,
+        Pageable pageable) {
+
+    findRunOrThrow(runId);
+
+    if (status == null) {
+
+        return reconciliationResultRepository
+                .findByReconciliationRun_Id(
+                    runId, pageable)
+                .map(this::toResultDTO);
+    }
+
+    return reconciliationResultRepository
+            .findByReconciliationRun_IdAndStatus(
+                runId, status, pageable)
+            .map(this::toResultDTO);
+}
+
+// FIND RUN OR THROW EXCEPTION
+
+private ReconciliationRun findRunOrThrow(Long id) {
+
+    return reconciliationRunRepository.findById(id)
+            .orElseThrow(() ->
+                new ReconciliationNotFoundException(
+                    "Reconciliation run not found: " + id));
+}
+
+// MAP RUN ENTITY TO DTO
+
+private ReconciliationHistoryDTO toHistoryDTO(
+        ReconciliationRun run) {
+
+    return new ReconciliationHistoryDTO(
+            run.getId(),
+            run.getBankImport().getId(),
+            run.getGatewayImport().getId(),
+            run.getTotalReferences(),
+            run.getMatched(),
+            run.getAmountMismatch(),
+            run.getMissingInBank(),
+            run.getMissingInGateway(),
+            run.getTotalBankAmount(),
+            run.getTotalGatewayAmount(),
+            run.getNetDifference(),
+            run.getMatchRate(),
+            run.getExecutedAt()
+    );
+}
+
+// MAP RESULT ENTITY TO DTO
+
+private ReconciliationResultDTO toResultDTO(
+        ReconciliationResult result) {
+
+    return new ReconciliationResultDTO(
+            result.getReferenceId(),
+            result.getBankTransactionId(),
+            result.getGatewayTransactionId(),
+            result.getBankAmount(),
+            result.getGatewayAmount(),
+            result.getDifference(),
+            result.getStatus()
+    );
+}
 }

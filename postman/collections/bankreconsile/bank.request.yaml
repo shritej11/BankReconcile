@@ -5,9 +5,9 @@ body:
   type: json
   content: "{\r
 
-    \    \"referenceId\":\"TXN111\",\r
+    \    \"referenceId\":\"TXN1012991\",\r
 
-    \    \"amount\": 0,\r
+    \    \"amount\": 5.3,\r
 
     \    \"source\": \"BANK\"\r
 

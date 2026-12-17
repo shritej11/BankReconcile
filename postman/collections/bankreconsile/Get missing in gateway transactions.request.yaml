@@ -1,0 +1,6 @@
+$kind: http-request
+url: http://localhost:8080/api/reconciliation/history/2/results?status=MISSING_IN_GATEWAY
+method: GET
+queryParams:
+  status: MISSING_IN_GATEWAY
+order: 4457407537444443

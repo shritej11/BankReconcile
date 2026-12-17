@@ -1,4 +1,4 @@
 $kind: http-request
-url: ""
+url: http://localhost:8080/api/imports/10
 method: GET
 order: 4457407537437864

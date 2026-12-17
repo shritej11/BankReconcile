@@ -1,0 +1,5 @@
+$kind: http-request
+name: history/{runId}/results
+url: http://localhost:8080/api/reconciliation/history/2/results
+method: GET
+order: 4457407537441864

@@ -1,0 +1,6 @@
+$kind: http-request
+url: http://localhost:8080/api/reconciliation/history/2/results?status=AMOUNT_MISMATCH
+method: GET
+queryParams:
+  status: AMOUNT_MISMATCH
+order: 4457407537442864

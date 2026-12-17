@@ -1,4 +1,18 @@
 $kind: http-request
-url: ""
-method: GET
+url: http://localhost:8080/api/files/upload
+method: POST
+body:
+  type: formdata
+  content:
+    - type: file
+      key: file
+      src:
+        - /C:/Users/hp/Downloads/gatewayx - Copy.csv
+      description: ""
+      disabled: false
+    - type: text
+      key: source
+      value: GATEWAY
+      description: ""
+      disabled: false
 order: 4457407537435864

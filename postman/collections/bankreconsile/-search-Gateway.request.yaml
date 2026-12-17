@@ -1,7 +1,7 @@
 $kind: http-request
 name: /search-Gateway
-url: http://localhost:8080/api/transactions/search?source=Gateway
+url: http://localhost:8080/api/transactions/search?source=GATEWAY
 method: GET
 queryParams:
-  source: Gateway
+  source: GATEWAY
 order: 4414348209822390
