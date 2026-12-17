@@ -1,4 +1,8 @@
 $kind: http-request
 url: http://localhost:8080/api/transactions
 method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0l2o}}"
 order: 3634604290919500

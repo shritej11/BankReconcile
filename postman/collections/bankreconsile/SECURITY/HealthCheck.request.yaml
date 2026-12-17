@@ -1,0 +1,13 @@
+$kind: http-request
+url: http://127.0.0.1:8080/health
+method: GET
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"analyst1\",\r
+
+    \    \"password\": \"Analyst@123\"\r
+
+    }"
+order: 1000

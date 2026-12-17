@@ -1,0 +1,9 @@
+$kind: http-request
+name: Reconciliation/history
+url: http://localhost:8080/api/reconciliation/history
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0l2o}}"
+order: 4457407537440333

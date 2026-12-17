@@ -1,0 +1,19 @@
+$kind: http-request
+url: http://localhost:8080/api/admin/users
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"manager1\",\r
+
+    \    \"password\": \"Manager@123\",\r
+
+    \    \"role\": \"MANAGER\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_126d}}"
+order: 5000

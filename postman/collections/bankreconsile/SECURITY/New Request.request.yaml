@@ -1,0 +1,17 @@
+$kind: http-request
+url: http://localhost:8080/api/reconciliation/history
+method: GET
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"analyst1\",\r
+
+    \    \"password\": \"Analyst@123\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_05a6}}"
+order: 7000

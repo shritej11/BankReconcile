@@ -1,0 +1,8 @@
+$kind: http-request
+url: http://localhost:8080/api/admin/users
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_126d}}"
+order: 4000

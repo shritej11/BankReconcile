@@ -1,4 +1,7 @@
 $kind: http-request
-url: ""
+url: http://localhost:8080/api/reconciliation/history/2/results?page=0&size=2
 method: GET
+queryParams:
+  page: "0"
+  size: "2"
 order: 4457407537445443

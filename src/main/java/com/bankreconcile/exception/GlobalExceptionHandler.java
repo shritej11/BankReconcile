@@ -17,6 +17,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import com.bankreconcile.dto.ErrorResponseDTO;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.core.AuthenticationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -236,6 +237,38 @@ public ResponseEntity<ErrorResponseDTO> handleReconciliationNotFound(
     );
 
     return ResponseEntity.status(404).body(response);
+}
+
+@ExceptionHandler(DuplicateUserException.class)
+public ResponseEntity<ErrorResponseDTO> handleDuplicateUser(
+        DuplicateUserException ex,
+        HttpServletRequest request) {
+
+    ErrorResponseDTO response = new ErrorResponseDTO(
+            409,
+            "Conflict",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+    );
+
+    return ResponseEntity.status(409).body(response);
+}
+
+@ExceptionHandler(AuthenticationException.class)
+public ResponseEntity<ErrorResponseDTO> handleAuthentication(
+        AuthenticationException ex,
+        HttpServletRequest request) {
+
+    ErrorResponseDTO response = new ErrorResponseDTO(
+            401,
+            "Unauthorized",
+            "Invalid username or password",
+            request.getRequestURI(),
+            Map.of()
+    );
+
+    return ResponseEntity.status(401).body(response);
 }
 
 }
