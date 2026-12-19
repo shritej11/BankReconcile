@@ -1,4 +1,13 @@
 $kind: http-request
-url: ""
-method: GET
+url: http://localhost:8080/api/auth/login
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"analyst1\",\r
+
+    \    \"password\": \"Analyst@123\"\r
+
+    }"
 order: 8000

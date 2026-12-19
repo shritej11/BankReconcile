@@ -1,0 +1,9 @@
+$kind: http-request
+name: analytic/transaction
+url: http://localhost:8080/api/analytics/transactions
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0ncf}}"
+order: 1000

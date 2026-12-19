@@ -1,4 +1,8 @@
 $kind: http-request
-url: ""
-method: GET
+url: http://localhost:8080/api/disputes/1/investigate
+method: PATCH
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0yvv}}"
 order: 10000

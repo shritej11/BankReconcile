@@ -1,4 +1,17 @@
 $kind: http-request
-url: ""
-method: GET
+url: http://localhost:8080/api/disputes/1/resolve
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \    \"status\": \"RESOLVED\",\r
+
+    \    \"resolutionRemarks\": \"Investigated the amount discrepancy of Rs. 5000 and approved the resolution\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_10l2}}"
 order: 11000

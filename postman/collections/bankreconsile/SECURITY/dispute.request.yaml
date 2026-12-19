@@ -1,4 +1,19 @@
 $kind: http-request
-url: ""
+url: http://localhost:8080/api/disputes?status=RESOLVED
 method: GET
+queryParams:
+  status: RESOLVED
+body:
+  type: json
+  content: "{\r
+
+    \    \"reconciliationResultId\": 4,\r
+
+    \    \"reason\": \"Amount mismatch between bank and gateway records\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_10l2}}"
 order: 9000

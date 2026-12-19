@@ -67,7 +67,6 @@ public class SecurityConfig {
                         ).hasAnyRole(
                                 "ADMIN", "ANALYST", "MANAGER"
                         )
-                        
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/disputes"
@@ -84,6 +83,9 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/disputes",
                                 "/api/disputes/**"
+                        ).hasAnyRole("ADMIN", "ANALYST", "MANAGER")
+                        .requestMatchers(
+                                HttpMethod.GET, "/api/analytics/**"
                         ).hasAnyRole("ADMIN", "ANALYST", "MANAGER")
                         .anyRequest().denyAll()
                 )
