@@ -33,4 +33,11 @@ public class AuthController {
 
         return ResponseEntity.ok(authService.login(dto));
     }
+
+    @PutMapping("/password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordDTO dto,
+            java.security.Principal principal) {
+        authService.changePassword(principal.getName(), dto);
+        return ResponseEntity.noContent().build();
+    }
 }

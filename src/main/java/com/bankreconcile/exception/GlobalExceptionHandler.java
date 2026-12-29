@@ -23,6 +23,14 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ErrorResponseDTO> handleStatus(
+            org.springframework.web.server.ResponseStatusException ex, HttpServletRequest request) {
+        var status = ex.getStatusCode();
+        return ResponseEntity.status(status).body(new ErrorResponseDTO(
+                status.value(), status.toString(), ex.getReason(), request.getRequestURI(), Map.of()));
+    }
+
     @ExceptionHandler(TransactionNotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleTransactionNotFound(
             TransactionNotFoundException ex,

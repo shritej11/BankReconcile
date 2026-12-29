@@ -23,6 +23,63 @@ class SecurityApiTests extends PostgresTestSupport {
         return "Bearer " + auth.login(new LoginRequestDTO(username, PASSWORD)).token();
     }
 
+    @Test void adminsManageAccessAndInvalidatePriorSessions() throws Exception {
+        String admin = bearer("testadmin");
+        var user = auth.register(new RegisterRequestDTO("reader", PASSWORD));
+        String url = "/api/admin/users/" + user.id();
+        String reader = bearer("reader");
+        String promote = """
+                {"role":"MANAGER","active":true,"version":0}
+                """;
+        mvc.perform(get("/api/admin/users").header(AUTHORIZATION, reader)).andExpect(status().isForbidden());
+        mvc.perform(put(url).header(AUTHORIZATION, reader).contentType(APPLICATION_JSON).content(promote))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(url).header(AUTHORIZATION, admin).contentType(APPLICATION_JSON).content(promote))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("MANAGER"))
+                .andExpect(jsonPath("$.version").value(1)).andExpect(jsonPath("$.password").doesNotExist());
+        mvc.perform(put(url).header(AUTHORIZATION, admin).contentType(APPLICATION_JSON).content(promote))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/transactions").header(AUTHORIZATION, reader)).andExpect(status().isUnauthorized());
+        String manager = bearer("reader");
+        mvc.perform(get("/api/audit-logs?action=UPDATE_USER&status=SUCCESS").header(AUTHORIZATION, manager))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(put(url).header(AUTHORIZATION, admin).contentType(APPLICATION_JSON).content("""
+                {"role":"MANAGER","active":false,"version":1}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
+        mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON).content(USER))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put(url).header(AUTHORIZATION, admin).contentType(APPLICATION_JSON).content("""
+                {"role":"MANAGER","active":true,"version":2}
+                """)).andExpect(status().isOk());
+        mvc.perform(get("/api/transactions").header(AUTHORIZATION, manager)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/transactions").header(AUTHORIZATION, bearer("reader"))).andExpect(status().isOk());
+    }
+
+    @Test void adminCannotRemoveOwnAccess() throws Exception {
+        Long id = auth.getAllUsers().getFirst().id();
+        mvc.perform(put("/api/admin/users/" + id).header(AUTHORIZATION, bearer("testadmin"))
+                .contentType(APPLICATION_JSON).content("""
+                {"role":"ANALYST","active":false,"version":0}
+                """)).andExpect(status().isConflict());
+    }
+
+    @Test void changingPasswordRequiresCurrentPasswordAndRevokesToken() throws Exception {
+        auth.register(new RegisterRequestDTO("reader", PASSWORD));
+        String token = bearer("reader");
+        String path = "/api/auth/password";
+        mvc.perform(put(path).header(AUTHORIZATION, token).contentType(APPLICATION_JSON).content("""
+                {"currentPassword":"badpassword","newPassword":"updatedPassword"}
+                """)).andExpect(status().isBadRequest());
+        mvc.perform(put(path).header(AUTHORIZATION, token).contentType(APPLICATION_JSON).content("""
+                {"currentPassword":"passwordForTests","newPassword":"updatedPassword"}
+                """)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/transactions").header(AUTHORIZATION, token)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON).content(USER))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON)
+                .content(USER.replace(PASSWORD, "updatedPassword"))).andExpect(status().isOk());
+    }
+
     @Test void publicRegistrationCreatesAnalystAndRejectsDuplicate() throws Exception {
         mvc.perform(post("/api/auth/register").contentType(APPLICATION_JSON).content(USER))
                 .andExpect(status().isCreated())

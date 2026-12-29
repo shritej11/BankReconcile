@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import com.bankreconcile.enums.TransactionStatus;
 
 public record ReconciliationResultDTO(
+        Long id,
 
         String referenceId,
         Long bankTransactionId,

@@ -208,7 +208,7 @@ public ReconciliationService(
 
             ReconciliationResultDTO result =
                     new ReconciliationResultDTO(
-
+                        null,
                         referenceId,
 
                         bank != null ? bank.getId() : null,
@@ -281,7 +281,7 @@ for (ReconciliationResultDTO result : results) {
             new ReconciliationResult(savedRun, result));
 }
 
-reconciliationResultRepository.saveAll(resultEntities);
+var savedResults = reconciliationResultRepository.saveAll(resultEntities);
 
 // Return final response with generated run ID
 
@@ -298,7 +298,7 @@ return new ReconciliationResponseDTO(
         totalGatewayAmount,
         totalBankAmount.subtract(totalGatewayAmount),
         matchRate,
-        results
+        savedResults.stream().map(this::toResultDTO).toList()
 );
     }
 
@@ -414,6 +414,7 @@ private ReconciliationResultDTO toResultDTO(
         ReconciliationResult result) {
 
     return new ReconciliationResultDTO(
+            result.getId(),
             result.getReferenceId(),
             result.getBankTransactionId(),
             result.getGatewayTransactionId(),

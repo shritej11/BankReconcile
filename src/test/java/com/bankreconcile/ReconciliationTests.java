@@ -32,6 +32,8 @@ class ReconciliationTests extends PostgresTestSupport {
         var bankOnly = reconciliation.getResults(run.runId(), MISSING_IN_GATEWAY, page).getContent().getFirst();
         var gatewayOnly = reconciliation.getResults(run.runId(), MISSING_IN_BANK, page).getContent().getFirst();
         assertThat(bankOnly.gatewayAmount()).isNull();
+        assertThat(bankOnly.id()).isPositive();
+        assertThat(run.results()).contains(bankOnly);
         assertThat(bankOnly.difference()).isEqualByComparingTo("30");
         assertThat(gatewayOnly.bankAmount()).isNull();
         assertThat(gatewayOnly.difference()).isEqualByComparingTo("-40");

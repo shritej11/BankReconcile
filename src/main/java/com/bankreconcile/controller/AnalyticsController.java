@@ -53,7 +53,7 @@ public ResponseEntity<DisputeAnalyticsDTO> getDisputeAnalytics() {
 public ResponseEntity<FinancialAnalyticsDTO>
         getFinancialAnalytics(@PathVariable Long runId) {
 
-    return ResponseEntity.ok(
+    return ResponseEntity.ok( 
             analyticsService.getFinancialAnalytics(runId)
     );
 }

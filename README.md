@@ -1,6 +1,74 @@
 # BankReconcile
 Automated financial transaction reconciliation system built using Java, Spring Boot, PostgreSQL and REST APIs.
 
+## Phase 14 web client
+
+Start PostgreSQL and the Spring API, then run the following in a second terminal
+with Node 22.12+ or 24 installed.
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite and sign in or choose **Create account**
+to register as an Analyst.
+The development server proxies `/api` to `http://localhost:8080`. Set
+`API_TARGET` in the shell before starting Vite to change the backend.
+The browser stores your login in session storage. Sign out to clear it.
+
+Analysts and admins can upload CSV or XLSX files with columns
+`referenceId` and `amount` under **Imports**. Choose one bank file and one
+gateway file under **Reconcile** to run a comparison. Select a mismatch to
+raise a dispute, then investigate it under **Disputes**. Managers and admins
+can resolve or reject investigations and review **Audit log**. Open a run's
+financial report to print it or save it as a PDF through the browser.
+
+Run `npm run build` to type-check and build into `frontend/dist`. Serve these
+files with an index.html fallback for browser routes and proxy `/api` to Spring.
+Run `npx playwright install chromium` and `npm test` for mocked browser tests.
+To use installed Chrome instead, set `$env:PW_CHANNEL='chrome'`.
+The live test creates a user, imports, transactions, a run and a dispute.
+Enable it only with an isolated test server by setting both `API_TARGET`
+and `LIVE_TEST=1` before running the tests.
+
+## Phase 15 accounts and access
+
+Use **My account** to change your own password. Enter your current password
+and confirm the new one. Sign in again after changing it.
+
+For the first local admin, stop the API on port 8080 and run
+`./Start-WithAdmin.ps1` from PowerShell in the project root. Choose an unused
+username and enter the password at the masked prompt. The script starts the
+API with the existing `ADMIN_USERNAME` and `ADMIN_PASSWORD` initializer.
+It skips existing usernames. Subsequent starts can use the normal command.
+
+Sign in as an admin and open **User management**. Search by username or
+filter by role. Choose **Add user** to create an account or **Manage** to
+assign an Analyst, Manager or Admin role and change active status.
+Admins cannot change their own access. Inactive accounts retain their history.
+Access and password changes invalidate previous tokens on the next API request.
+Pre-upgrade tokens also require a fresh login. Review changes in **Audit log**
+under UPDATE USER or CHANGE PASSWORD.
+
+The admin browser test uses the same disposable server settings as the
+analyst workflow plus `LIVE_ADMIN_USER` and `LIVE_ADMIN_PASSWORD`.
+It creates an account, changes its role and status, then changes its password.
+
+## Phase 16 reconciliation workspace
+
+In **Overview**, hover over a result category or focus it with the keyboard
+to see its share of the run. Select a category to open the corresponding
+results. The URL retains the selected status and page. In **Reconcile**,
+the balance summary shows bank total minus gateway total. Check the
+discrepancy count even when differences offset each other.
+
+In **Transactions**, combine reference search, source, status and inclusive
+amount bounds. Sort by reference or amount and use **Clear filters** to
+restore the full list. Filters apply to the current import when opened from
+**Imports**.
+
 ## Scheduled reconciliation
 
 Upload one BANK and one GATEWAY file. An ADMIN or ANALYST can queue an explicit

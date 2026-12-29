@@ -6,7 +6,9 @@ public record UserResponseDTO(
 
     Long id,
     String username,
-    Role role
+    Role role,
+    boolean active,
+    long version
 
 ) {
 }

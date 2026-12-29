@@ -65,7 +65,7 @@ public class JwtAuthenticationFilter
                 SecurityContextHolder.getContext()
                         .getAuthentication() == null) {
 
-                UserDetails userDetails =
+                AccountPrincipal userDetails =
                         userDetailsService
                         .loadUserByUsername(username);
 

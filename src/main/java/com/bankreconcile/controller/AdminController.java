@@ -37,4 +37,10 @@ public class AdminController {
 
         return ResponseEntity.ok(authService.getAllUsers());
     }
+
+    @PutMapping("/users/{id}")
+    public UserResponseDTO updateUser(@PathVariable Long id,
+            @Valid @RequestBody UpdateUserRequestDTO dto, java.security.Principal principal) {
+        return authService.updateUser(id, dto, principal.getName());
+    }
 }

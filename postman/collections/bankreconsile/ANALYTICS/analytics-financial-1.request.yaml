@@ -1,5 +1,9 @@
 $kind: http-request
 name: analytics/financial/1
-url: ""
+url: http://localhost:8080/api/analytics/financial/1
 method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0ncf}}"
 order: 4000
