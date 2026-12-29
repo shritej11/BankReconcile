@@ -84,3 +84,29 @@ Run the [Phase 12 Postman collection](postman/phase12/audit.postman_collection.j
 using the Phase 11 environment variables on an isolated database. It creates,
 updates and deletes a synthetic transaction, then attempts a second delete
 to verify rollback logging. It also checks permissions, filters and OpenAPI.
+
+## Automated tests and coverage
+
+Use Java 21 and a running Docker engine. From the project root run
+`mvn clean verify` (or `.\mvnw.cmd clean verify` on Windows). Testcontainers
+starts PostgreSQL 16 and removes it after the test JVM exits. The first run
+may pull PostgreSQL and the Testcontainers cleanup image. No local database,
+Postman token or running application is needed.
+
+* `mvn clean test` runs the suite and builds the HTML report at
+  `target/site/jacoco/index.html`. Open the service package to inspect
+  individual classes and uncovered lines.
+* `mvn clean verify` also checks the aggregate line coverage of
+  `com.bankreconcile.service` against an 80% minimum.
+* For a quick Mockito-only run without Docker use
+  `mvn "-Dtest=TransactionServiceTests,AuditAspectTests" test`.
+  Run the full clean build before using the coverage figures.
+
+The integration tests share a disposable PostgreSQL database and run
+sequentially. They reset business data between cases and keep the batch
+sequences increasing. Maven uses UTC for tests. Scheduled polling is disabled
+in the test context, and batch tests invoke the scheduler directly to exercise
+real jobs and retries without waiting for a timer. MockMvc exercises the
+security filter chain using tokens issued by the application's login service.
+The rollback and audit-outage cases intentionally produce error logs.
+See `target/surefire-reports` for individual results.
