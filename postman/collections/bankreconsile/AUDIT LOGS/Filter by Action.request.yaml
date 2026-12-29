@@ -1,0 +1,11 @@
+$kind: http-request
+name: Filter by Action
+url: http://localhost:8080/api/audit-logs?action=FILE_UPLOAD
+method: GET
+queryParams:
+  action: "FILE_UPLOAD"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_126d}}"
+order: 3000

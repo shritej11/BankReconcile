@@ -1,0 +1,12 @@
+$kind: http-request
+name: Filter by Date Range
+url: http://localhost:8080/api/audit-logs?from=2026-12-01T00:00:00Z&to=2026-12-31T23:59:59Z
+method: GET
+queryParams:
+  from: "2026-12-01T00:00:00Z"
+  to: "2026-12-31T23:59:59Z"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_126d}}"
+order: 5000

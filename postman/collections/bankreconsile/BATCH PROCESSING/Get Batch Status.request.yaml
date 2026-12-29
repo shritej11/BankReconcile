@@ -1,0 +1,9 @@
+$kind: http-request
+name: Get Batch Status
+url: http://localhost:8080/api/reconciliation/batches/1
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_126d}}"
+order: 2000

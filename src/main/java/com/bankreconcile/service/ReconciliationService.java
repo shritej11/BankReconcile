@@ -1,5 +1,8 @@
 package com.bankreconcile.service;
 
+import com.bankreconcile.audit.Auditable;
+import com.bankreconcile.enums.AuditAction;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -56,6 +59,7 @@ public ReconciliationService(
 
         }
     @Transactional
+    @Auditable(AuditAction.RECONCILIATION_RUN)
     public ReconciliationResponseDTO reconcile(
             ReconciliationRequestDTO dto) {
 

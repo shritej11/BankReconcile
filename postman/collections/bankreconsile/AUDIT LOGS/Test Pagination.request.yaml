@@ -1,0 +1,12 @@
+$kind: http-request
+name: Test Pagination
+url: http://localhost:8080/api/audit-logs?page=0&size=10
+method: GET
+queryParams:
+  page: "0"
+  size: "10"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_126d}}"
+order: 6000

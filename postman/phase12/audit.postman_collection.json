@@ -1,0 +1,422 @@
+{
+  "info": {
+    "name": "Phase 12 | Audit history and Swagger (test database only)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Swagger UI",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/swagger-ui/index.html",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Swagger UI page\", () => pm.expect(pm.response.text()).to.include(\"swagger-ui\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenAPI contract",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/v3/api-docs",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const api = pm.response.json();",
+              "pm.test(\"JWT and public login\", () => {",
+              "  pm.expect(api.components.securitySchemes.bearerAuth.scheme).to.eql(\"bearer\");",
+              "  pm.expect(api.paths[\"/api/audit-logs\"].get.security).to.deep.include({bearerAuth: []});",
+              "  pm.expect(api.paths[\"/api/auth/login\"].post.security || []).to.be.empty;",
+              "  pm.expect(api.paths).to.have.property(\"/api/reconciliation/batches\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anonymous denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/audit-logs",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analyst denied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/audit-logs",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject unknown action",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/audit-logs?action=INVALID",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject oversized page",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/audit-logs?size=101",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject invalid date",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/audit-logs?from=invalid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject reversed range",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/audit-logs?from=2026-02-02T00:00:00Z&to=2026-02-01T00:00:00Z",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create transaction",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/transactions",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"source\":\"BANK\",\"amount\":123.45,\"referenceId\":\"audit-{{$guid}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"id\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update transaction",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/transactions/{{id}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"source\":\"BANK\",\"amount\":456,\"referenceId\":\"audit-{{$guid}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete transaction",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/transactions/{{id}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeat delete rolls back",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/transactions/{{id}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read failure as manager",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/audit-logs?action=DELETE_TRANSACTION&status=FAILED&size=1",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const entry = pm.response.json().content[0];",
+              "pm.test(\"Failure persisted in separate transaction\", () => {",
+              "  pm.expect(entry.resourceId).to.eql(Number(pm.collectionVariables.get(\"id\")));",
+              "  pm.expect(entry.failureType).to.eql(\"TransactionNotFoundException\");",
+              "  pm.expect(entry.actor).to.eql(\"USER\");",
+              "  pm.expect(entry.status).to.eql(\"FAILED\");",
+              "});",
+              "pm.collectionVariables.set(\"user\", encodeURIComponent(entry.username));",
+              "pm.collectionVariables.set(\"when\", entry.occurredAt);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin combined filters",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/audit-logs?username={{user}}&from={{when}}&to={{when}}&action=DELETE_TRANSACTION&status=FAILED",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Inclusive range\", () => pm.expect(pm.response.json().content[0].resourceId).to.eql(Number(pm.collectionVariables.get(\"id\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/audit-logs?size=100",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const logs = pm.response.json().content;",
+              "pm.test(\"Only safe fields\", () => logs.forEach(entry => {",
+              "  pm.expect(Object.keys(entry)).to.have.members([\"id\",\"occurredAt\",\"action\",\"actor\",\"username\",\"resourceId\",\"status\",\"failureType\"]);",
+              "}));",
+              "pm.test(\"Transaction changes recorded\", () => [\"CREATE_TRANSACTION\",\"UPDATE_TRANSACTION\",\"DELETE_TRANSACTION\"].forEach(action => {",
+              "  pm.expect(logs.some(e => e.resourceId === Number(pm.collectionVariables.get(\"id\")) && e.status === \"SUCCESS\" && e.action === action)).to.eql(true);",
+              "}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Second page",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/audit-logs?page=1&size=1",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Pagination\", () => pm.expect(pm.response.json().number).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

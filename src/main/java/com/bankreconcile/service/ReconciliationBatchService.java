@@ -1,5 +1,8 @@
 package com.bankreconcile.service;
 
+import com.bankreconcile.audit.Auditable;
+import com.bankreconcile.enums.AuditAction;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +29,7 @@ public class ReconciliationBatchService {
     }
 
     @Transactional
+    @Auditable(AuditAction.BATCH_SUBMISSION)
     public ReconciliationBatch enqueue(ReconciliationRequestDTO request) {
         validateSource(request.bankImportId(), TransactionSource.BANK);
         validateSource(request.gatewayImportId(), TransactionSource.GATEWAY);
@@ -48,6 +52,7 @@ public class ReconciliationBatchService {
     }
 
     @Transactional
+    @Auditable(AuditAction.BATCH_EXECUTION)
     public void process(Long id) {
         var batch = batches.findLockedById(id).orElseThrow();
         if (batch.getStatus() == ReconciliationBatch.Status.QUEUED) {

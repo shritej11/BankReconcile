@@ -1,5 +1,8 @@
 package com.bankreconcile.service;
 
+import com.bankreconcile.audit.Auditable;
+import com.bankreconcile.enums.AuditAction;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -56,7 +59,8 @@ public class FileUploadService {
     }
     
     @Transactional
-public FileUploadResponseDTO uploadFile(
+    @Auditable(AuditAction.FILE_UPLOAD)
+    public FileUploadResponseDTO uploadFile(
         MultipartFile file,
         TransactionSource source) {
 

@@ -1,5 +1,8 @@
 package com.bankreconcile.service;
 
+import com.bankreconcile.audit.Auditable;
+import com.bankreconcile.enums.AuditAction;
+
 import java.time.Instant;
 
 import org.springframework.data.domain.Page;
@@ -42,6 +45,7 @@ public class DisputeService {
     // CREATE DISPUTE
 
     @Transactional
+    @Auditable(AuditAction.CREATE_DISPUTE)
     public DisputeResponseDTO createDispute(
             CreateDisputeRequestDTO dto,
             String username) {
@@ -78,6 +82,7 @@ public class DisputeService {
     // START INVESTIGATION
 
     @Transactional
+    @Auditable(AuditAction.INVESTIGATE_DISPUTE)
     public DisputeResponseDTO startInvestigation(Long id) {
 
         Dispute dispute = findDispute(id);
@@ -96,6 +101,7 @@ public class DisputeService {
     // RESOLVE OR REJECT DISPUTE
 
     @Transactional
+    @Auditable(AuditAction.RESOLVE_DISPUTE)
     public DisputeResponseDTO resolveDispute(
             Long id,
             ResolveDisputeRequestDTO dto,

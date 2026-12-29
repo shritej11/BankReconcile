@@ -1,0 +1,11 @@
+$kind: http-request
+name: Filter by Username
+url: http://localhost:8080/api/audit-logs?username=analyst1
+method: GET
+queryParams:
+  username: "analyst1"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_126d}}"
+order: 2000

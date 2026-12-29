@@ -1,5 +1,8 @@
 package com.bankreconcile.service;
 
+import com.bankreconcile.audit.Auditable;
+import com.bankreconcile.enums.AuditAction;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +37,7 @@ public class TransactionService {
 }
 
     //Create
+    @Auditable(AuditAction.CREATE_TRANSACTION)
     public TransactionResponseDTO addTransaction(TransactionRequestDTO dto) {
 
         Transaction transaction = TransactionMapper.toEntity(dto);
@@ -99,6 +103,7 @@ public List<TransactionResponseDTO>
 
     //Update
     @Transactional
+    @Auditable(AuditAction.UPDATE_TRANSACTION)
     public TransactionResponseDTO updateTransaction(
             Long id, TransactionRequestDTO dto) {
 
@@ -116,6 +121,7 @@ public List<TransactionResponseDTO>
 
     //DELETE
     @Transactional
+    @Auditable(AuditAction.DELETE_TRANSACTION)
     public void deleteTransaction(Long id) {
         Transaction transaction = findTransactionOrThrow(id);
         transactionRepository.delete(transaction);

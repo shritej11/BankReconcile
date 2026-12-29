@@ -1,5 +1,8 @@
 package com.bankreconcile.service;
 
+import com.bankreconcile.audit.Auditable;
+import com.bankreconcile.enums.AuditAction;
+
 import java.util.List;
 import java.nio.charset.StandardCharsets;
 
@@ -49,6 +52,7 @@ public class AuthService {
     }
 
     @Transactional
+    @Auditable(AuditAction.REGISTER)
     public UserResponseDTO register(RegisterRequestDTO dto) {
 
         return createUser(
@@ -58,6 +62,7 @@ public class AuthService {
         );
     }
 
+    @Auditable(AuditAction.LOGIN)
     public AuthResponseDTO login(LoginRequestDTO dto) {
 
         authenticationManager.authenticate(
@@ -86,6 +91,7 @@ public class AuthService {
     }
 
     @Transactional
+    @Auditable(AuditAction.CREATE_USER)
     public UserResponseDTO createUserByAdmin(
             CreateUserRequestDTO dto) {
 

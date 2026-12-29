@@ -1,0 +1,9 @@
+$kind: http-request
+name: Get All Audit Logs
+url: http://localhost:8080/api/audit-logs
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_126d}}"
+order: 1000

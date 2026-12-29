@@ -45,3 +45,42 @@ variables with fresh JWTs and no Bearer prefix. Run
 [`batch.postman_collection.json`](postman/phase11/batch.postman_collection.json)
 in order with Postman or Newman. Leave polling enabled and use an interval
 under 75 seconds. Reset the disposable database before repeating the collection.
+
+## Audit history and API documentation
+
+Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) with the application
+running. Execute `POST /api/auth/login`, copy the returned token, and paste it
+into **Authorize** without the Bearer prefix. The UI and
+[`/v3/api-docs`](http://localhost:8080/v3/api-docs) are public by default.
+To disable them set both `springdoc.api-docs.enabled=false` and
+`springdoc.swagger-ui.enabled=false`.
+
+ADMIN and MANAGER can read `GET /api/audit-logs`. Combine optional exact
+`username`, `action` and `status` filters with inclusive ISO-8601 timestamps.
+Results are newest first, with zero-based pages and a maximum size of 100.
+
+```http
+GET /api/audit-logs?action=BATCH_EXECUTION&status=FAILED&from=2026-12-01T00:00:00Z&page=0&size=20
+Authorization: Bearer <token>
+```
+
+The service layer records registration, login, user creation, file imports,
+transaction changes, manual and scheduled reconciliation, batch submissions
+and dispute changes. The action identifies the resource type. For example,
+`BATCH_EXECUTION` refers to a batch ID and `RECONCILIATION_RUN` to a run ID.
+The actor field distinguishes users, anonymous requests and system jobs.
+Failed logins have no verified identity. The audit table contains no DTOs,
+tokens, financial amounts, file contents or raw exception messages.
+
+Spring AOP times public service calls through Spring proxies. Only methods
+marked with `@Auditable` create history. Calls rejected by security or
+validation before service entry are outside that scope. The aspect waits
+for an enclosing transaction to finish before reporting success. A separate
+`REQUIRES_NEW` transaction lets failure records survive business rollbacks.
+If audit persistence itself fails, the server logs an error and preserves the
+business outcome. This can leave gaps. There is no audit edit or delete API.
+
+Run the [Phase 12 Postman collection](postman/phase12/audit.postman_collection.json)
+using the Phase 11 environment variables on an isolated database. It creates,
+updates and deletes a synthetic transaction, then attempts a second delete
+to verify rollback logging. It also checks permissions, filters and OpenAPI.

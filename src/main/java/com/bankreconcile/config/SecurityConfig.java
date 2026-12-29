@@ -43,6 +43,10 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/health"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
+                                "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/audit-logs")
+                        .hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers("/api/admin/**")
                         .hasRole("ADMIN")
                         .requestMatchers(
