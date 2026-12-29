@@ -1,0 +1,513 @@
+{
+  "info": {
+    "name": "Phase 11 | Scheduled reconciliation (empty test database only)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Upload BANK",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/files/upload",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "source",
+              "value": "BANK",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "postman/phase11/bank.csv"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.collectionVariables.set(\"bank\", payload.importId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Upload GATEWAY",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/files/upload",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "source",
+              "value": "GATEWAY",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "postman/phase11/gateway.csv"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.collectionVariables.set(\"gateway\", payload.importId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject anonymous request",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reconciliation/batches",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bankImportId\":\"{{bank}}\",\"gatewayImportId\":\"{{gateway}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager cannot enqueue",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reconciliation/batches",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bankImportId\":\"{{bank}}\",\"gatewayImportId\":\"{{gateway}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject reversed imports",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reconciliation/batches",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bankImportId\":\"{{gateway}}\",\"gatewayImportId\":\"{{bank}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject invalid ID",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reconciliation/batches",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bankImportId\":0,\"gatewayImportId\":\"{{gateway}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject missing import",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reconciliation/batches",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bankImportId\":99999,\"gatewayImportId\":\"{{gateway}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject unknown batch",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/reconciliation/batches/99999",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Queue reconciliation",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reconciliation/batches",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bankImportId\":\"{{bank}}\",\"gatewayImportId\":\"{{gateway}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Queued\", () => pm.expect(payload.status).to.eql(\"QUEUED\"));",
+              "pm.collectionVariables.set(\"batch\", payload.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Poll until complete",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/reconciliation/batches/{{batch}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "const tries = Number(pm.collectionVariables.get(\"tries\") || 0);",
+              "if (payload.status === \"QUEUED\" && tries < 75) {",
+              "  pm.collectionVariables.set(\"tries\", tries + 1);",
+              "  setTimeout(() => pm.execution.setNextRequest(pm.info.requestName), 1000);",
+              "} else {",
+              "  pm.test(\"Completed with run ID\", () => {",
+              "    pm.expect(payload.status).to.eql(\"COMPLETED\");",
+              "    pm.expect(payload.runId).to.be.above(0);",
+              "  });",
+              "  pm.collectionVariables.set(\"run\", payload.runId);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeat submission as admin",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reconciliation/batches",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bankImportId\":\"{{bank}}\",\"gatewayImportId\":\"{{gateway}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Same batch and run\", () => {",
+              "  pm.expect(payload.id).to.eql(Number(pm.collectionVariables.get(\"batch\")));",
+              "  pm.expect(payload.runId).to.eql(Number(pm.collectionVariables.get(\"run\")));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check batch results",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/reconciliation/history/{{run}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"All four outcomes and totals\", () => {",
+              "  [\"matched\",\"amountMismatch\",\"missingInBank\",\"missingInGateway\"].forEach(k => pm.expect(payload[k]).to.eql(1));",
+              "  pm.expect(payload.totalReferences).to.eql(4);",
+              "  pm.expect(payload.netDifference).to.eql(-5);",
+              "  pm.expect(payload.matchRate).to.eql(25);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verify no duplicate runs",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/reconciliation/history",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Exactly one run\", () => pm.expect(payload.totalElements).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check dashboard",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/analytics/dashboard?runId={{run}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Dashboard uses batch run\", () => pm.expect(payload.financial.runId).to.eql(Number(pm.collectionVariables.get(\"run\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manual reconciliation still works",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reconciliation/run",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{analystToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bankImportId\":\"{{bank}}\",\"gatewayImportId\":\"{{gateway}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"All four outcomes and totals\", () => {",
+              "  [\"matched\",\"amountMismatch\",\"missingInBank\",\"missingInGateway\"].forEach(k => pm.expect(payload[k]).to.eql(1));",
+              "  pm.expect(payload.totalReferences).to.eql(4);",
+              "  pm.expect(payload.netDifference).to.eql(-5);",
+              "  pm.expect(payload.matchRate).to.eql(25);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

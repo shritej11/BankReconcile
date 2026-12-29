@@ -53,7 +53,8 @@ public class SecurityConfig {
                                 HttpMethod.POST,
                                 "/api/transactions/**",
                                 "/api/files/**",
-                                "/api/reconciliation/run"
+                                "/api/reconciliation/run",
+                                "/api/reconciliation/batches"
                         ).hasAnyRole("ADMIN", "ANALYST")
                         .requestMatchers(
                                 HttpMethod.PUT,
@@ -63,7 +64,8 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/transactions/**",
                                 "/api/imports/**",
-                                "/api/reconciliation/history/**"
+                                "/api/reconciliation/history/**",
+                                "/api/reconciliation/batches/**"
                         ).hasAnyRole(
                                 "ADMIN", "ANALYST", "MANAGER"
                         )

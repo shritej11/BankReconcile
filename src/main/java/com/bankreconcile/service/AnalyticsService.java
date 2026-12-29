@@ -4,10 +4,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.bankreconcile.dto.DashboardResponseDTO;
 import com.bankreconcile.dto.DisputeAnalyticsDTO;
@@ -19,6 +17,7 @@ import com.bankreconcile.model.ReconciliationRun;
 import com.bankreconcile.projection.DisputeSummaryProjection;
 import com.bankreconcile.projection.FinancialSummaryProjection;
 import com.bankreconcile.projection.TransactionSummaryProjection;
+import com.bankreconcile.exception.ReconciliationNotFoundException;
 import com.bankreconcile.repository.DisputeRepository;
 import com.bankreconcile.repository.ImportHistoryRepository;
 import com.bankreconcile.repository.ReconciliationResultRepository;
@@ -89,8 +88,7 @@ public AnalyticsService(
 public ReconciliationAnalyticsDTO getReconciliationAnalytics(Long runId) {
 
     ReconciliationRun run = reconciliationRunRepository.findById(runId)
-            .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
+            .orElseThrow(() -> new ReconciliationNotFoundException(
                     "Reconciliation run not found: " + runId
             ));
 
@@ -169,8 +167,7 @@ public DisputeAnalyticsDTO getDisputeAnalytics() {
 public FinancialAnalyticsDTO getFinancialAnalytics(Long runId) {
 
     ReconciliationRun run = reconciliationRunRepository.findById(runId)
-            .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
+            .orElseThrow(() -> new ReconciliationNotFoundException(
                     "Reconciliation run not found: " + runId
             ));
 
