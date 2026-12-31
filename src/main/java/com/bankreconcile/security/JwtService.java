@@ -15,36 +15,34 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtService {
 
-    @Value("${jwt.secret}")
-    private String secret;
+    private final SecretKey key;
+    private final long expiration;
 
-    @Value("${jwt.expiration}")
-    private long expiration;
+    public JwtService(@Value("${jwt.secret}") String secret, @Value("${jwt.expiration:900000}") long ttl) {
+        key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
+        if (ttl<=0) throw new IllegalArgumentException("Invalid access token lifetime");
+        expiration = ttl;
+    }
 
-    public String generateToken(AccountPrincipal userDetails) {
+    public String generateToken(AccountPrincipal userDetails, java.util.UUID sessionId) {
 
         return Jwts.builder()
                 .subject(userDetails.getUsername())
+                .id(java.util.UUID.randomUUID().toString())
+                .claim("sid", sessionId.toString())
                 .claim("version", userDetails.getVersion())
                 .issuedAt(new Date())
                 .expiration(
                     new Date(System.currentTimeMillis()
                             + expiration)
                 )
-                .signWith(getSigningKey())
+                .signWith(key)
                 .compact();
     }
 
-    public String extractUsername(String token) {
-
-        return extractAllClaims(token).getSubject();
-    }
-
     public boolean isTokenValid(
-            String token,
+            Claims claims,
             AccountPrincipal userDetails) {
-
-        Claims claims = extractAllClaims(token);
 
         return userDetails.isEnabled()
                 && Long.valueOf(userDetails.getVersion()).equals(claims.get("version", Long.class))
@@ -55,20 +53,13 @@ public class JwtService {
                     .after(new Date());
     }
 
-    private Claims extractAllClaims(String token) {
+    public Claims extractAllClaims(String token) {
 
         return Jwts.parser()
-                .verifyWith(getSigningKey())
+                .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
     }
 
-    private SecretKey getSigningKey() {
-
-        byte[] keyBytes =
-                Decoders.BASE64.decode(secret);
-
-        return Keys.hmacShaKeyFor(keyBytes);
-    }
 }

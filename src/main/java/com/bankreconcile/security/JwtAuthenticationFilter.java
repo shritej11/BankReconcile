@@ -28,13 +28,15 @@ public class JwtAuthenticationFilter
     private final JwtService jwtService;
 
     private final CustomUserDetailsService userDetailsService;
+    private final SessionStore sessions;
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
-            CustomUserDetailsService userDetailsService) {
+            CustomUserDetailsService userDetailsService, SessionStore sessions) {
 
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
+        this.sessions = sessions;
     }
 
     @Override
@@ -58,10 +60,11 @@ public class JwtAuthenticationFilter
 
         try {
 
-            String username =
-                    jwtService.extractUsername(token);
+            var claims = jwtService.extractAllClaims(token);
+            String username = claims.getSubject();
+            String sid = claims.get("sid", String.class);
 
-            if (username != null &&
+            if (username != null && sid != null &&
                 SecurityContextHolder.getContext()
                         .getAuthentication() == null) {
 
@@ -69,8 +72,10 @@ public class JwtAuthenticationFilter
                         userDetailsService
                         .loadUserByUsername(username);
 
-                if (jwtService.isTokenValid(
-                        token, userDetails)) {
+                var sessionId = java.util.UUID.fromString(sid);
+                if (jwtService.isTokenValid(claims, userDetails) && sessions.active(sessionId, userDetails)) {
+                    request.setAttribute("sessionId", sessionId);
+                    userDetails.eraseCredentials();
 
                     UsernamePasswordAuthenticationToken
                         authentication =

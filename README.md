@@ -69,6 +69,108 @@ amount bounds. Sort by reference or amount and use **Clear filters** to
 restore the full list. Filters apply to the current import when opened from
 **Imports**.
 
+## Phase 17 reports and exports
+
+Choose **Reports** in the sidebar. **Financial summary** keeps the printable
+run view. Use the other tabs to preview and download transactions,
+reconciliation results, disputes or audit history. To start with a particular
+run, open its **Financial report** and select **Export reconciliation**.
+Only managers and admins can read or download audit history. All three
+roles can export the other reports.
+
+Apply filters before downloading. Dates cover whole UTC days, including
+both endpoints. A transaction date range uses the import timestamp and
+excludes manual entries. Reconciliation uses the run timestamp, disputes
+use the date opened and audit records use the event timestamp. Repeated
+runs are counted independently. Totals sum the filtered rows, with signed
+differences. The preview shows 20 rows and totals for the entire selection.
+Exports query the latest matching data. Narrow the filters if more than
+5,000 records match. Larger selections are rejected without truncation.
+
+- Excel workbooks have Summary and Records sheets. Amounts above Excel's
+  15-digit precision are kept as text.
+- UTF-8 CSV includes a header and every matching detail row. Formula-like
+  text is prefixed with an apostrophe for spreadsheet safety.
+- PDF includes filters, totals and a table with repeating headers. If the
+  embedded font lacks a character, use Excel or CSV to keep the original text.
+
+The authenticated endpoints are `GET /api/reports/{kind}/preview` and
+`GET /api/reports/{kind}/download/{format}`. Kinds are `TRANSACTIONS`,
+`RECONCILIATION`, `DISPUTES` and `AUDIT`. Formats are `CSV`, `XLSX` and
+`PDF`. Optional parameters are `from`, `to` (YYYY-MM-DD), `status`,
+`source` (transactions) and `runId` (reconciliation or disputes).
+The audit action `EXPORT_REPORT` records the requester, time and report
+generation outcome. Successful entries include the filename and filters.
+The server cannot verify that the browser saved the file.
+
+## Phase 18 security and operations
+
+Sign in again after this upgrade. Earlier tokens have no session ID.
+Use **My account** to verify a recovery email, inspect active sessions,
+or sign out another device. Use **Forgot password?** with your username
+after verifying an address. The reset and verification links are single-use,
+expire in 15 minutes, and are replaced by newer links of the same type.
+Without SMTP configuration, sign-in and password changes remain available
+and the recovery panel explains why email is unavailable.
+
+New passwords require at least 15 Unicode characters, at least four distinct
+characters and at most 72 UTF-8 bytes. A username or a password on the local
+common-password list is rejected. Existing passwords work until changed.
+Five failed attempts in a 15-minute window temporarily block that username.
+Successful sign-in resets its counter. The login endpoint also permits 40
+requests per minute per direct client IP. Behind a reverse proxy, configure
+trusted forwarding at the server boundary to avoid treating all clients
+as one IP. Never trust forwarding headers from arbitrary clients.
+
+The web client renews an expired access token once per request. The API
+returns a session ID and a Secure, HttpOnly, SameSite=Strict cookie scoped
+to `/api/auth/refresh`. Non-browser clients must keep that cookie and send
+`X-Session-Id` on `POST /api/auth/refresh`. Replace the cookie on every
+renewal. Reusing an old refresh credential revokes that session. Sessions
+last at most seven days. Sign out via `POST /api/auth/logout`. List and
+revoke sessions with `GET /api/auth/sessions` and
+`DELETE /api/auth/sessions/{id}`. Access and password changes invalidate
+prior sessions. Serve the UI and API from one HTTPS origin.
+
+### Runtime settings
+
+Use your environment or a secret manager. The packaged JAR excludes
+local application.properties overrides. Set the following before startup.
+
+| Variable | Purpose |
+| --- | --- |
+| JWT_SECRET | Base64 encoding of at least 32 random bytes. Keep it stable across instances. |
+| DB_URL, DB_USERNAME, DB_PASSWORD | PostgreSQL JDBC URL and login |
+| SPRING_PROFILES_ACTIVE | Set to `prod` for production defaults |
+| APP_PUBLIC_URL | Trusted frontend origin for email links. HTTPS required in production. |
+| MAIL_FROM | Sender address for verification and reset messages |
+| SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD | Production mail relay using authenticated STARTTLS on port 587 by default |
+
+Keep secrets out of source control, browser configuration and logs.
+For local mail testing use `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`
+and `APP_PUBLIC_URL=http://localhost:5173`. The production profile uses
+15-minute access tokens, disables API documentation and SQL output, and
+writes structured ECS JSON logs. Local properties can override the default
+access token lifetime. Database startup adds session, rate-limit and
+recovery tables and transaction indexes. The database user needs schema
+update privileges. Back up data before an upgrade.
+
+Use `/actuator/health/liveness` for process health and
+`/actuator/health/readiness` for readiness including the database.
+Health responses omit component details. SMTP delivery is independent
+of these checks. The server records delivery errors without message bodies.
+
+The transactions screen uses `GET /api/transactions?page=0&size=20`.
+Page size is capped at 100. Optional filters are `importId`, `search`,
+`source`, `status`, `minimum`, `maximum` and `sort` (default, high, low,
+reference). Omitting page preserves the original list API.
+
+For the opt-in recovery test, point a disposable API at
+`SPRING_MAIL_HOST=127.0.0.1`, set `SPRING_MAIL_PORT` to an unused local
+port and set `APP_PUBLIC_URL=http://127.0.0.1:5194`. Provide the same port
+as `LIVE_SMTP_PORT` alongside the Phase 15 live test settings.
+The browser test starts a loopback-only inbox. Run `npm test -- --workers=1`.
+
 ## Scheduled reconciliation
 
 Upload one BANK and one GATEWAY file. An ADMIN or ANALYST can queue an explicit

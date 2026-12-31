@@ -26,7 +26,7 @@ public class AuditActionUpgrade implements ApplicationRunner {
                 WHERE conrelid = 'audit_logs'::regclass AND conname = 'audit_logs_action_check'
                   AND contype = 'c'
                   AND pg_get_constraintdef(oid) LIKE '%RESOLVE_DISPUTE%'
-                  AND pg_get_constraintdef(oid) NOT LIKE '%CHANGE_PASSWORD%'
+                  AND pg_get_constraintdef(oid) NOT LIKE '%EXPORT_REPORT%'
               ) THEN
                 ALTER TABLE audit_logs DROP CONSTRAINT audit_logs_action_check,
                   ADD CONSTRAINT audit_logs_action_check CHECK (action IN (
@@ -34,7 +34,7 @@ public class AuditActionUpgrade implements ApplicationRunner {
                     'CREATE_TRANSACTION','UPDATE_TRANSACTION','DELETE_TRANSACTION',
                     'RECONCILIATION_RUN','BATCH_SUBMISSION','BATCH_EXECUTION',
                     'CREATE_DISPUTE','INVESTIGATE_DISPUTE','RESOLVE_DISPUTE',
-                    'UPDATE_USER','CHANGE_PASSWORD'));
+                    'UPDATE_USER','CHANGE_PASSWORD','EXPORT_REPORT'));
               END IF;
             END $upgrade$
             """);

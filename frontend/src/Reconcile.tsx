@@ -384,7 +384,12 @@ export function AuditLog() {
                   <tr key={a.id}>
                     <td>{date(a.occurredAt)}</td>
                     <td>{a.username || a.actor}</td>
-                    <td>{a.action.replaceAll("_", " ")}</td>
+                    <td>
+                      {a.action.replaceAll("_", " ")}
+                      {a.report && (
+                        <small className="audit-report">{a.report}</small>
+                      )}
+                    </td>
                     <td>{a.resourceId ?? "—"}</td>
                     <td>
                       <Status value={a.status} />

@@ -67,11 +67,6 @@ function Editor({ entry, close }: { entry?: Entry; close: () => void }) {
 export function Transactions() {
   const [params] = useSearchParams();
   const id = params.get("import");
-  const query = useData<Entry[]>(
-    id
-      ? "/imports/" + encodeURIComponent(id) + "/transactions"
-      : "/transactions",
-  );
   const { write, admin } = usePermissions();
   const [edit, setEdit] = useState<number>();
   const [search, setSearch] = useState("");
@@ -86,25 +81,27 @@ export function Transactions() {
   const invalid =
     !valid || Boolean(minimum && maximum && cents(minimum) > cents(maximum));
   const [page, setPage] = useState(0);
-  const rows =
-    query.data?.filter(
-      (t) =>
-        !invalid &&
-        (!status || t.status === status) &&
-        (!minimum || cents(t.amount) >= cents(minimum)) &&
-        (!maximum || cents(t.amount) <= cents(maximum)) &&
-        (!source || t.source === source) &&
-        t.referenceId.toLowerCase().includes(search.trim().toLowerCase()),
-    ) ?? [];
-  if (sort)
-    rows.sort((a, b) =>
-      sort === "reference"
-        ? a.referenceId.localeCompare(b.referenceId)
-        : Math.sign(Number(cents(a.amount) - cents(b.amount))) *
-          (sort === "low" ? 1 : -1),
-    );
-  const pages = Math.ceil(rows.length / 20);
-  const current = Math.min(page, Math.max(0, pages - 1));
+  const filters = new URLSearchParams({ page: String(page), size: "20" });
+  for (const [key, value] of Object.entries({
+    importId: id,
+    search: search.trim(),
+    source,
+    status,
+    minimum,
+    maximum,
+    sort,
+  })) {
+    if (value && !invalid) filters.set(key, value);
+  }
+  const query = useData<{
+    content: Entry[];
+    totalPages: number;
+    totalElements: number;
+    unfilteredCount: number;
+  }>("/transactions?" + filters);
+  const rows = invalid ? [] : (query.data?.content ?? []);
+  const pages = query.data?.totalPages ?? 0;
+  const current = page;
   const close = () => setEdit(undefined);
   return (
     <>
@@ -215,7 +212,8 @@ export function Transactions() {
         ) : (
           query.data && (
             <small>
-              {rows.length} of {query.data.length} transactions
+              {query.data.totalElements} of {query.data.unfilteredCount}{" "}
+              transactions
             </small>
           )
         )}
@@ -226,7 +224,7 @@ export function Transactions() {
                 empty={!rows.length}
                 headers={["ID", "Reference", "Source", "Amount", "Status", ""]}
               >
-                {rows.slice(current * 20, current * 20 + 20).map((t) => (
+                {rows.map((t) => (
                   <Fragment key={t.id}>
                     <tr>
                       <td>{t.id}</td>
@@ -275,7 +273,7 @@ export function Transactions() {
                   </Fragment>
                 ))}
               </Table>
-              <Pager page={current} pages={pages} set={setPage} />
+              {!invalid && <Pager page={current} pages={pages} set={setPage} />}
             </>
           )}
         </Data>

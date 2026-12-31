@@ -10,7 +10,7 @@ public record RegisterRequestDTO(
     String username,
 
     @NotBlank
-    @Size(min = 8, max = 72)
+    @Size(min = 15, max = 72)
     String password
 
 ) {

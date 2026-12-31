@@ -13,7 +13,7 @@ import com.bankreconcile.model.Transaction;
 import com.bankreconcile.projection.TransactionSummaryProjection;
 
 public interface TransactionRepository
-        extends JpaRepository<Transaction, Long> {
+        extends JpaRepository<Transaction, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Transaction> {
 
     List<Transaction> findBySource(
             TransactionSource source);
@@ -34,6 +34,7 @@ public interface TransactionRepository
     );
 
     List<Transaction> findByImportHistory_Id(Long importId);
+    long countByImportHistory_Id(Long importId);
 
     @Query("""
     SELECT t.source AS source,

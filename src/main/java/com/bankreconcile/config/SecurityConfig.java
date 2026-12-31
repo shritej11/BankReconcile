@@ -41,13 +41,22 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login",
+                                "/api/auth/refresh",
+                                "/api/auth/forgot",
+                                "/api/auth/reset",
+                                "/api/auth/verify-email",
+                                "/actuator/health", "/actuator/health/**",
                                 "/health"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
                                 "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/auth/password").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/audit-logs")
+                        .requestMatchers("/api/auth/sessions", "/api/auth/sessions/*",
+                                "/api/auth/recovery", "/api/auth/logout").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/audit-logs", "/api/reports/AUDIT/**")
                         .hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/api/reports/**")
+                        .hasAnyRole("ADMIN", "ANALYST", "MANAGER")
                         .requestMatchers("/api/admin/**")
                         .hasRole("ADMIN")
                         .requestMatchers(

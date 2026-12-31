@@ -2,6 +2,7 @@ import { useQuery, QueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 
 export type Session = {
+  sessionId?: string;
   username: string;
   role: "ADMIN" | "MANAGER" | "ANALYST";
   token: string;
@@ -54,6 +55,7 @@ export type Dispute = Omit<Result, "status"> & {
   createdAt: string;
 };
 export type Audit = {
+  report?: string;
   id: number;
   occurredAt: string;
   username: string;
@@ -107,13 +109,44 @@ export function usePermissions() {
     admin: role === "ADMIN",
   };
 }
-export async function request<T>(
+let renewal: Promise<boolean> | undefined;
+async function renew(old: string) {
+  const sessionId = sessionStorage.getItem("sessionId");
+  if (!sessionId) return false;
+  if (!renewal) {
+    renewal = (async () => {
+      const response = await fetch("/api/auth/refresh", {
+        method: "POST",
+        headers: { "X-Session-Id": sessionId },
+      });
+      if (response.status === 401 || response.status === 403) return false;
+      if (!response.ok)
+        throw new Error("Session renewal unavailable. Retry in a moment.");
+      const data: Session = await response.json();
+      if (
+        !data.token ||
+        data.sessionId !== sessionId ||
+        sessionStorage.getItem("token") !== old
+      )
+        return false;
+      sessionStorage.setItem("token", data.token);
+      return true;
+    })().finally(() => {
+      renewal = undefined;
+    });
+  }
+  return renewal;
+}
+
+async function send(
   path: string,
   method = "GET",
   body?: unknown,
   signal?: AbortSignal,
-): Promise<T> {
+  retry = true,
+): Promise<Response> {
   const token = sessionStorage.getItem("token");
+  const sessionId = sessionStorage.getItem("sessionId");
   const headers = new Headers();
   if (token && path !== "/auth/login")
     headers.set("Authorization", "Bearer " + token);
@@ -125,12 +158,55 @@ export async function request<T>(
     body: form ? body : JSON.stringify(body),
     signal,
   });
-  if (
-    response.status === 401 &&
-    token &&
-    token === sessionStorage.getItem("token")
-  )
-    window.dispatchEvent(new Event("expired"));
+  if (response.status === 401 && token && path !== "/auth/login") {
+    const current = sessionStorage.getItem("token");
+    if (
+      retry &&
+      current &&
+      sessionId &&
+      sessionId === sessionStorage.getItem("sessionId") &&
+      (current !== token || (await renew(token))) &&
+      sessionId === sessionStorage.getItem("sessionId")
+    ) {
+      return send(path, method, body, signal, false);
+    }
+    if (token === sessionStorage.getItem("token"))
+      window.dispatchEvent(new Event("expired"));
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(
+      data?.errors && Object.keys(data.errors).length
+        ? Object.values(data.errors).join(" ")
+        : data?.message ||
+          "Request failed (" + response.status + "). Check the API connection.",
+    );
+  }
+  return response;
+}
+export async function downloadReport(path: string) {
+  const response = await send(path);
+  const filename = response.headers
+    .get("Content-Disposition")
+    ?.match(/filename="(bankreconcile-[\w-]+\.(?:pdf|csv|xlsx))"/)?.[1];
+  if (!filename)
+    throw new Error("Missing report attachment. Check the API connection.");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  return filename;
+}
+export async function request<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await send(path, method, body, signal);
   const raw = await response.text();
   // Keep monetary decimals as text, including amounts beyond JS safe integer precision.
   const data =
@@ -141,13 +217,6 @@ export async function request<T>(
             : value,
         )
       : null;
-  if (!response.ok)
-    throw new Error(
-      data?.errors && Object.keys(data.errors).length
-        ? Object.values(data.errors).join(" ")
-        : data?.message ||
-          "Request failed (" + response.status + "). Check the API connection.",
-    );
   if (!data && response.status !== 204)
     throw new Error("Unexpected response from the server.");
   return data;

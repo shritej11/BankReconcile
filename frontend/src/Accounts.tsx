@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import { label, request, useData, type Session } from "./api";
 import { Action, Data, Metrics, Pager, Table } from "./ui";
+import { SecuritySettings } from "./Recovery";
 
 type Account = Pick<Session, "username" | "role"> & {
   id: number;
@@ -24,7 +25,7 @@ function NewPassword({ confirm = false }: { confirm?: boolean }) {
         required
         type="password"
         name={confirm ? "confirmPassword" : "newPassword"}
-        minLength={8}
+        minLength={15}
         maxLength={72}
         autoComplete="new-password"
       />
@@ -45,7 +46,7 @@ export function AccountSettings({
       <section className="account-panel">
         <h2>Change password</h2>
         <p>
-          Changing your password signs you out on all devices. Use at least 8
+          Changing your password signs you out on all devices. Use at least 15
           characters and at most 72 bytes.
         </p>
         <Action
@@ -79,6 +80,7 @@ export function AccountSettings({
           <NewPassword confirm />
         </Action>
       </section>
+      <SecuritySettings />
     </>
   );
 }

@@ -33,6 +33,15 @@ public class AuditLog {
     @Column(nullable = false)
     private Status status;
     private String failureType;
+    private String report;
+
+    public static AuditLog export(String username, Long runId, String report, String failure) {
+        AuditLog entry = new AuditLog(username, Actor.USER, AuditAction.EXPORT_REPORT, runId, failure);
+        entry.report = report;
+        return entry;
+    }
+
+    public String getReport() { return report; }
 
     protected AuditLog() {}
 

@@ -4,7 +4,6 @@ import com.bankreconcile.audit.Auditable;
 import com.bankreconcile.enums.AuditAction;
 
 import java.util.List;
-import java.nio.charset.StandardCharsets;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,11 +18,11 @@ import com.bankreconcile.enums.Role;
 import com.bankreconcile.model.User;
 import com.bankreconcile.repository.UserRepository;
 
-import com.bankreconcile.security.JwtService;
+import com.bankreconcile.security.SessionStore;
+import com.bankreconcile.security.PasswordPolicy;
 import com.bankreconcile.security.AccountPrincipal;
 
 import com.bankreconcile.exception.DuplicateUserException;
-import com.bankreconcile.exception.InvalidFileException;
 
 @Service
 public class AuthService {
@@ -34,18 +33,18 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
 
-    private final JwtService jwtService;
+    private final SessionStore sessions;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
-            JwtService jwtService) {
+            SessionStore sessions) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
-        this.jwtService = jwtService;
+        this.sessions = sessions;
     }
 
     @Transactional
@@ -70,14 +69,7 @@ public class AuthService {
         );
 
         AccountPrincipal user = (AccountPrincipal) authentication.getPrincipal();
-        String token = jwtService.generateToken(user);
-
-        return new AuthResponseDTO(
-                token,
-                "Bearer",
-                user.getUsername(),
-                user.getRole()
-        );
+        return sessions.open(user);
     }
 
     @Transactional
@@ -132,7 +124,7 @@ public class AuthService {
         if (dto.currentPassword().equals(dto.newPassword())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a different password");
         }
-        user.setPassword(encodePassword(dto.newPassword()));
+        user.setPassword(encodePassword(dto.newPassword(), username));
         return toDTO(userRepository.saveAndFlush(user));
     }
 
@@ -153,16 +145,11 @@ public class AuthService {
                     "Username already exists");
         }
 
-        return toDTO(userRepository.save(new User(username, encodePassword(password), role)));
+        return toDTO(userRepository.save(new User(username, encodePassword(password, username), role)));
     }
 
-    private String encodePassword(String password) {
-        if (password.getBytes(StandardCharsets.UTF_8)
-                .length > 72) {
-
-            throw new InvalidFileException(
-                    "Password exceeds BCrypt's 72-byte limit");
-        }
+    private String encodePassword(String password, String username) {
+        PasswordPolicy.check(password, username);
 
         return passwordEncoder.encode(password);
     }

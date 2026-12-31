@@ -1,6 +1,6 @@
 package com.bankreconcile.config;
 
-import java.nio.charset.StandardCharsets;
+import com.bankreconcile.security.PasswordPolicy;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -32,15 +32,8 @@ public class AdminInitializer {
                 return;
             }
 
-            if (password.length() < 8 ||
-                password.getBytes(StandardCharsets.UTF_8)
-                        .length > 72) {
-
-                throw new IllegalStateException(
-                        "Invalid initial admin password");
-            }
-
             if (!userRepository.existsByUsername(username)) {
+                PasswordPolicy.check(password, username);
 
                 User admin = new User(
                         username,

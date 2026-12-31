@@ -6,6 +6,10 @@ import com.bankreconcile.enums.AuditAction;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +25,41 @@ import com.bankreconcile.repository.TransactionRepository;
 
 @Service
 public class TransactionService {
+
+    public record TransactionPage(List<TransactionResponseDTO> content, int totalPages,
+                                  long totalElements, long unfilteredCount) {}
+
+    @Transactional(readOnly=true)
+    public TransactionPage page(int page, int size, Long importId, TransactionSource source,
+            TransactionStatus status, BigDecimal minimum, BigDecimal maximum, String search, String sort) {
+        if (page<0 || size<1 || size>100 || (long)page*size>Integer.MAX_VALUE || search.length()>255
+                || (minimum!=null && maximum!=null && minimum.compareTo(maximum)>0))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid transaction filters.");
+        Sort order = switch(sort) {
+            case "reference" -> Sort.by("referenceId");
+            case "low" -> Sort.by("amount");
+            case "high" -> Sort.by("amount").descending();
+            case "default" -> Sort.unsorted();
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown sort order.");
+        };
+        var paging = PageRequest.of(page,size,order.and(Sort.by("id").descending()));
+        var result = transactionRepository.findAll((root,query,cb) -> {
+            var rules = new ArrayList<jakarta.persistence.criteria.Predicate>();
+            if (importId!=null) rules.add(cb.equal(root.get("importHistory").get("id"),importId));
+            if (source!=null) rules.add(cb.equal(root.get("source"),source));
+            if (status!=null) rules.add(cb.equal(root.get("status"),status));
+            if (minimum!=null) rules.add(cb.greaterThanOrEqualTo(root.get("amount"),minimum));
+            if (maximum!=null) rules.add(cb.lessThanOrEqualTo(root.get("amount"),maximum));
+            if (!search.isBlank()) rules.add(cb.gt(cb.locate(cb.lower(root.get("referenceId")),
+                    search.trim().toLowerCase(java.util.Locale.ROOT)),0));
+            return cb.and(rules.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        },paging);
+        boolean filtered = source!=null || status!=null || minimum!=null || maximum!=null || !search.isBlank();
+        long total = !filtered ? result.getTotalElements() : importId==null
+                ? transactionRepository.count() : transactionRepository.countByImportHistory_Id(importId);
+        return new TransactionPage(result.map(TransactionMapper::toDTO).getContent(),
+                result.getTotalPages(), result.getTotalElements(), total);
+    }
 
     private final TransactionRepository transactionRepository;
 

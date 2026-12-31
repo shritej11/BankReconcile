@@ -35,7 +35,15 @@ test("manager can review a dispute but cannot edit transactions", async ({
         },
       });
     if (path.endsWith("/resolve")) return route.fulfill({ json: {} });
-    if (path.endsWith("/transactions")) return route.fulfill({ json: [] });
+    if (path.endsWith("/transactions"))
+      return route.fulfill({
+        json: {
+          content: [],
+          totalPages: 0,
+          totalElements: 0,
+          unfilteredCount: 0,
+        },
+      });
     return route.fulfill({ json: { transactions: {}, disputes: {} } });
   });
   await login(page, "reviewer", "test");
@@ -133,6 +141,28 @@ test("live analyst imports, reconciles and investigates", async ({
   await expect(card.getByText("In progress")).toBeVisible();
   await nav("Reports");
   await expect(page.getByText("Outstanding amount")).toBeVisible();
+  const tabs = page.getByRole("group", { name: "Report type" });
+  await expect(tabs.getByText("Audit history")).toHaveCount(0);
+  await tabs.getByText("Reconciliation").click();
+  await page
+    .getByLabel("Status", { exact: true })
+    .selectOption("AMOUNT_MISMATCH");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(
+    page.getByRole("cell", { name: username, exact: true }),
+  ).toBeVisible();
+  for (const [button, suffix] of [
+    ["CSV", ".csv"],
+    ["Excel", ".xlsx"],
+    ["PDF", ".pdf"],
+  ]) {
+    const saving = page.waitForEvent("download", { timeout: 10000 });
+    await page.getByRole("button", { name: button, exact: true }).click();
+    const file = await saving;
+    expect(file.suggestedFilename()).toContain("bankreconcile-reconciliation-");
+    expect(file.suggestedFilename().endsWith(suffix)).toBe(true);
+    expect(await file.failure()).toBeNull();
+  }
   await nav("Transactions");
   await page.getByText("Add transaction").click();
   await page.getByLabel("Reference", { exact: true }).fill("extra" + username);
@@ -176,17 +206,22 @@ test("admin reviews audit history and confirms a deletion", async ({
     }
     if (path.endsWith("/transactions"))
       return route.fulfill({
-        json: deleted
-          ? []
-          : [
-              {
-                id: 41,
-                referenceId: "R41",
-                amount: 11,
-                source: "BANK",
-                status: "PENDING",
-              },
-            ],
+        json: {
+          totalPages: 1,
+          totalElements: deleted ? 0 : 1,
+          unfilteredCount: deleted ? 0 : 1,
+          content: deleted
+            ? []
+            : [
+                {
+                  id: 41,
+                  referenceId: "R41",
+                  amount: 11,
+                  source: "BANK",
+                  status: "PENDING",
+                },
+              ],
+        },
       });
     return route.fulfill({ json: { transactions: {}, disputes: {} } });
   });
@@ -279,6 +314,11 @@ test("live admin manages access and a manager changes password", async ({
   await login(page, username, changed);
   await page.getByText("Audit log").click();
   await expect(page.getByText("CHANGE PASSWORD").first()).toBeVisible();
+  await page.getByRole("navigation").getByText("Reports").click();
+  await page.getByRole("button", { name: "Audit history" }).click();
+  await expect(
+    page.getByRole("cell", { name: "CHANGE_PASSWORD", exact: true }).first(),
+  ).toBeVisible();
 });
 
 test("dashboard opens filtered results and amount filters preserve cents", async ({
@@ -368,8 +408,23 @@ test("dashboard opens filtered results and amount filters preserve cents", async
           totalPages: 1,
         },
       });
-    if (url.pathname.endsWith("/transactions"))
-      return route.fulfill({ json: entries });
+    if (url.pathname.endsWith("/transactions")) {
+      const q = url.searchParams;
+      const rows = entries.filter(
+        (t) =>
+          (!q.get("status") || q.get("status") === t.status) &&
+          t.amount >= Number(q.get("minimum")),
+      );
+      if (q.get("sort") === "high") rows.sort((a, b) => b.amount - a.amount);
+      return route.fulfill({
+        json: {
+          content: rows,
+          totalPages: 1,
+          totalElements: rows.length,
+          unfilteredCount: entries.length,
+        },
+      });
+    }
     if (url.pathname.endsWith("/history/7"))
       return route.fulfill({ json: run });
     return route.fulfill({ status: 404 });

@@ -54,6 +54,7 @@ abstract class PostgresTestSupport {
                              reconciliation_runs, transactions, import_history
                     """);
             statement.execute("DELETE FROM users WHERE username <> 'testadmin'");
+            statement.execute("TRUNCATE login_limits, login_sessions, spent_refresh, recovery_links, recovery_addresses");
         }
     }
 

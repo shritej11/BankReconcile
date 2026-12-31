@@ -10,16 +10,16 @@ $username = (Read-Host 'Choose an unused admin username').Trim()
 if ($username.Length -lt 3 -or $username.Length -gt 100) {
     throw 'Use 3 to 100 characters for the username.'
 }
-$secret = Read-Host 'Choose a password (at least 8 characters, at most 72 bytes)' -AsSecureString
+$secret = Read-Host 'Choose a password (at least 15 characters, at most 72 bytes)' -AsSecureString
 $previousUsername = $env:ADMIN_USERNAME
 $previousPassword = $env:ADMIN_PASSWORD
 Push-Location -LiteralPath $PSScriptRoot
 try {
     $env:ADMIN_USERNAME = $username
     $env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
-    if ([string]::IsNullOrWhiteSpace($env:ADMIN_PASSWORD) -or $env:ADMIN_PASSWORD.Length -lt 8 -or
+    if ([string]::IsNullOrWhiteSpace($env:ADMIN_PASSWORD) -or $env:ADMIN_PASSWORD.Length -lt 15 -or
         [Text.Encoding]::UTF8.GetByteCount($env:ADMIN_PASSWORD) -gt 72) {
-        throw 'Use at least 8 characters and at most 72 UTF-8 bytes.'
+        throw 'Use at least 15 characters and at most 72 UTF-8 bytes.'
     }
     Write-Host 'Starting BankReconcile. Existing usernames are skipped and their passwords stay unchanged.'
     $maven = Get-Command mvn.cmd -ErrorAction SilentlyContinue

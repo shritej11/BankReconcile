@@ -41,6 +41,8 @@ import { Disputes, AuditLog, History, RunDetails } from "./Reconcile";
 import { AdminDashboard, AccountSettings } from "./Accounts";
 
 import "./style.css";
+import { Reports } from "./Reports";
+import { Recovery, readRecoveryLink } from "./Recovery";
 
 function Overview({ report = false }: { report?: boolean }) {
   const { id } = useParams();
@@ -189,9 +191,21 @@ function App() {
   const [register, setRegister] = useState(false);
   const [created, setCreated] = useState("");
   const [changed, setChanged] = useState(false);
+  const [recovery, setRecovery] = useState(readRecoveryLink);
+  useEffect(() => {
+    const open = () => {
+      const link = readRecoveryLink();
+      if (link) setRecovery(link);
+    };
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
+  const [logoutError, setLogoutError] = useState("");
   function logout() {
     sessionStorage.removeItem("profile");
     sessionStorage.removeItem("token");
+    sessionStorage.removeItem("sessionId");
+    setLogoutError("");
     cache.clear();
     setSession(null);
     navigate("/", { replace: true });
@@ -204,6 +218,25 @@ function App() {
     window.addEventListener("expired", expire);
     return () => window.removeEventListener("expired", expire);
   });
+  if (recovery)
+    return (
+      <main className="login">
+        <section>
+          {brand}
+          <Recovery
+            key={recovery.type}
+            mode={recovery}
+            close={(reset) => {
+              setRecovery(null);
+              if (reset) {
+                logout();
+                setChanged(true);
+              }
+            }}
+          />
+        </section>
+      </main>
+    );
   if (!session)
     return (
       <main className="login">
@@ -213,7 +246,8 @@ function App() {
           {register && (
             <p>
               New accounts have the Analyst role. Choose a username with 3–100
-              characters and a password with 8–72 characters.
+              characters and a passphrase of at least 15 characters (maximum 72
+              UTF-8 bytes).
             </p>
           )}
           {created && (
@@ -251,6 +285,8 @@ function App() {
               )
                 throw new Error("Invalid login response.");
               sessionStorage.setItem("token", user.token);
+              if (user.sessionId)
+                sessionStorage.setItem("sessionId", user.sessionId);
               const profile = { role: user.role, username: user.username };
               sessionStorage.setItem("profile", JSON.stringify(profile));
               setExpired(false);
@@ -276,7 +312,7 @@ function App() {
                 name="password"
                 type="password"
                 required
-                minLength={register ? 8 : undefined}
+                minLength={register ? 15 : undefined}
                 maxLength={register ? 72 : undefined}
                 autoComplete={register ? "new-password" : "current-password"}
               />
@@ -291,6 +327,14 @@ function App() {
           >
             {register ? "Back to sign in" : "Create account"}
           </button>
+          {!register && (
+            <button
+              className="forgot"
+              onClick={() => setRecovery({ type: "forgot", token: "" })}
+            >
+              Forgot password?
+            </button>
+          )}
         </section>
       </main>
     );
@@ -323,8 +367,16 @@ function App() {
           </button>
           <b>{session.username}</b>
           <small>{session.role}</small>
+          {logoutError && <span role="alert">{logoutError}</span>}
           <button
-            onClick={() => {
+            onClick={async () => {
+              try {
+                if (sessionStorage.getItem("sessionId"))
+                  await request("/auth/logout", "POST");
+              } catch {
+                setLogoutError("Unable to sign out. Retry.");
+                return;
+              }
               logout();
               setExpired(false);
             }}
@@ -339,7 +391,10 @@ function App() {
             <Route path="/imports" element={<Imports />} />
             <Route path="/reconcile" element={<History />} />
             <Route path="/reconcile/:id" element={<RunDetails />} />
-            <Route path="/reports/:id?" element={<Overview report />} />
+            <Route
+              path="/reports/:id?"
+              element={<Reports summary={<Overview report />} />}
+            />
             <Route path="/disputes" element={<Disputes />} />
             {audit && <Route path="/audit" element={<AuditLog />} />}
             {admin && (

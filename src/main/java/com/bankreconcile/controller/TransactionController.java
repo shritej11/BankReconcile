@@ -29,7 +29,7 @@ public class TransactionController {
 
     private final TransactionService transactionService;
 
-    public TransactionController(TransactionService transactionService, TransactionService transactionService_1) {
+    public TransactionController(TransactionService transactionService) {
         this.transactionService = transactionService;
 
     }
@@ -48,10 +48,23 @@ public class TransactionController {
     }
 
 //READ ALL
-    @GetMapping
+    @GetMapping(params = "!page")
     public ResponseEntity<List<TransactionResponseDTO>> getAllTransactions() {
         return ResponseEntity.ok(
                 transactionService.getAllTransactions());
+    }
+
+    @GetMapping(params = "page")
+    public TransactionService.TransactionPage page(@RequestParam int page,
+            @RequestParam(defaultValue="20") int size,
+            @RequestParam(required=false) Long importId,
+            @RequestParam(required=false) TransactionSource source,
+            @RequestParam(required=false) TransactionStatus status,
+            @RequestParam(required=false) BigDecimal minimum,
+            @RequestParam(required=false) BigDecimal maximum,
+            @RequestParam(defaultValue="") String search,
+            @RequestParam(defaultValue="default") String sort) {
+        return transactionService.page(page,size,importId,source,status,minimum,maximum,search,sort);
     }
 
 // Get BY ID
